@@ -48,7 +48,9 @@ def stubbed_run(monkeypatch):
                         lambda content, prefix, day, subject, task_name, logger, directory=None:
                         seen["persists"].append((prefix, day, content, directory)) or {"written": True})
     monkeypatch.setattr(dc, "notify_failure", lambda *a, **k: None)
-    monkeypatch.setattr(sys, "argv", ["daily_correspondence"])
+    # Pinned to the fixture's own day: run as "yesterday", the 90-day store
+    # prune expires these dated rows and the store asserts go vacuous.
+    monkeypatch.setattr(sys, "argv", ["daily_correspondence", "--date", "2026-08-21"])
     return seen
 
 
