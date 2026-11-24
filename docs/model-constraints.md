@@ -72,6 +72,12 @@ translates `think=False` into `reasoning: {enabled: false}`; see
 **Rule:** if a parse yields fewer results than inputs — not just zero — log it
 at WARNING with the counts and the raw length.
 
+**Exception:** if every missing item was a deliberate drop (a SKIP the prompt
+asks for, or a match on an exclusion keyword), the shortfall is the filter
+working. Log the counts at INFO instead. A WARNING there fires every day and
+buries real faults in the morning rollup. `daily_chrome_learnings.py`
+`summarize_pages` is the example: it warns only when a reply came back empty.
+
 "Degrade, don't crash" is right for a dead feed, whose absence is obvious in
 the resulting page. Applied to model output it hides the bug instead, because
 a page with 8 of 10 bullets looks exactly like a page with 10.

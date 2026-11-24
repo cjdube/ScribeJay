@@ -110,7 +110,8 @@ detectable. With a number it is. With a UUID it is not.
 1. Does the prompt contain any id the model must send back? If so, number it instead.
 2. Does the parser bounds-check the number before indexing?
 3. If the model skips items, does the caller log the count gap? A parse yielding
-   fewer results than inputs is a WARNING, not a shrug — see
+   fewer results than inputs is a WARNING, not a shrug. A deliberate drop (a
+   SKIP or an exclusion match) logs at INFO instead — see
    [model-constraints.md](model-constraints.md).
 
 ## Related

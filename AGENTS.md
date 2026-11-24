@@ -193,7 +193,9 @@ The default backend is a small on-device model; design around it:
 - **Degrading on bad model output is only safe if it's logged.** If a parse
   yields *fewer* results than inputs — not just zero — log WARNING with the
   counts and the raw length. A task that silently produces *less* pushes no
-  alert, while a failing one does.
+  alert, while a failing one does. The one exception: when every missing item
+  was a deliberate drop (a SKIP the prompt asks for, or an exclusion match),
+  that is the filter working, so log the counts at INFO.
 - **Never make the model copy an opaque identifier.** Number the items
   (`{"n": 1, ...}`) and map back to ids in Python.
   [docs/opaque-identifiers.md](docs/opaque-identifiers.md)
