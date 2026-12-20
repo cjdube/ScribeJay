@@ -195,6 +195,10 @@ def fetch_local(url: str, timeout: float) -> dict:
     out of proportion for a fetch that is off by default.
     """
     current = url
+    # `timeout` in requests bounds each wait, not the whole fetch: a server
+    # that drips a byte just inside it, across six hops, could hold the 4:15
+    # job for hours. One deadline covers every hop and the whole body.
+    deadline = time.monotonic() + timeout
     try:
         for _ in range(MAX_REDIRECTS + 1):
             refused = _private_target(current)
@@ -208,7 +212,7 @@ def fetch_local(url: str, timeout: float) -> dict:
             # a NameError.
             with requests.get(
                 current,
-                timeout=timeout,
+                timeout=max(0.1, deadline - time.monotonic()),
                 allow_redirects=False,
                 headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*"},
                 stream=True,
@@ -234,6 +238,8 @@ def fetch_local(url: str, timeout: float) -> dict:
 
                 chunks, total = [], 0
                 for chunk in response.iter_content(chunk_size=65536):
+                    if time.monotonic() > deadline:
+                        return {"error": f"took longer than {timeout:g}s"}
                     chunks.append(chunk)
                     total += len(chunk)
                     if total >= MAX_RESPONSE_BYTES:

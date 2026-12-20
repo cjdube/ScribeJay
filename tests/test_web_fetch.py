@@ -120,6 +120,20 @@ def test_a_non_text_response_is_not_extracted(monkeypatch, real_local):
     assert "not a text page" in wf.fetch_local("https://example.com/a.pdf", timeout=5)["error"]
 
 
+def test_a_slow_drip_stops_at_one_total_deadline(monkeypatch, real_local):
+    """requests' timeout bounds each wait, not the whole fetch. A body that
+    keeps dripping must stop at the deadline, not at the size cap."""
+    clock = iter(range(0, 10_000, 3))  # every read of the clock is 3s later
+    monkeypatch.setattr(wf.time, "monotonic", lambda: next(clock))
+
+    class _Drip(_Response):
+        def iter_content(self, chunk_size=0):
+            while True:
+                yield b"x"
+    monkeypatch.setattr(wf.requests, "get", lambda *a, **k: _Drip())
+    assert wf.fetch_local("https://example.com/slow", timeout=20)["error"] == "took longer than 20s"
+
+
 def test_a_network_error_becomes_an_error_dict_not_an_exception(monkeypatch, real_local):
     def _boom(*a, **k):
         raise requests.exceptions.Timeout("too slow")
