@@ -24,6 +24,7 @@ Scope:
 
 import os
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 from scribejay.core import config
@@ -188,6 +189,16 @@ def _parse_log(output: str, repo: str) -> list[dict]:
     return rows
 
 
+def _instant(stamp: str) -> datetime:
+    """The moment a %aI stamp names. Sorting the strings sorts by clock face,
+    so a 13:00+00:00 commit beat a 10:00-04:00 one made an hour later.
+    An unreadable stamp sorts last rather than failing the day."""
+    try:
+        return datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return datetime.min.replace(tzinfo=timezone.utc)
+
+
 def collect_commits(start, end, logger=None) -> dict:
     """Every commit the user authored between `start` and `end` (local-aware
     datetimes from agent/activity_log.py:prior_day), across the checkouts under
@@ -257,7 +268,7 @@ def collect_commits(start, end, logger=None) -> dict:
             continue
         commits.extend(_parse_log(log.stdout, repo.name))
 
-    commits.sort(key=lambda c: c["time"], reverse=True)
+    commits.sort(key=lambda c: _instant(c["time"]), reverse=True)
     counts: dict[str, int] = {}
     for c in commits:
         counts[c["repo"]] = counts.get(c["repo"], 0) + 1

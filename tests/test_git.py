@@ -459,3 +459,16 @@ def test_projects_dir_resolves_a_relative_setting_under_the_config_dir(monkeypat
     monkeypatch.setenv("PROJECTS_DIR", "repos-under-config")
 
     assert ga._projects_dir() == tmp_path / "repos-under-config"
+
+
+def test_commits_sort_by_instant_not_by_clock_face(projects):
+    """A GitHub web edit is stamped +00:00, a local commit -04:00. 15:00 UTC
+    is an hour BEFORE 12:00 in New York (16:00 UTC); a string sort put it
+    first."""
+    alpha = _repo(projects, "alpha")
+    beta = _repo(projects, "beta")
+    _commit_at(alpha, "web.py", "x\n", "2026-08-25T15:00:00+00:00")
+    _commit_at(beta, "local.py", "x\n", "2026-08-25T12:00:00-04:00")
+
+    out = ga.collect_commits(YESTERDAY, YESTERDAY_END)
+    assert [c["repo"] for c in out["commits"]] == ["beta", "alpha"]
