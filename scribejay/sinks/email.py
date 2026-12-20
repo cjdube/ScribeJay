@@ -14,17 +14,18 @@ from scribejay.core import config
 from scribejay.core.google import build_service
 
 
-def send_email(subject: str, body: str, to: str = None, html: bool = False) -> dict:
-    to = to or config.getenv("BRIEF_TO_EMAIL")
+def send_email(subject: str, body: str, html: bool = False) -> dict:
+    to = config.getenv("BRIEF_TO_EMAIL")
     if not to:
         return {"error": "BRIEF_TO_EMAIL not set"}
 
-    message = MIMEText(body, "html" if html else "plain")
-    message["to"] = to
-    message["subject"] = subject
-    raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
-
     try:
+        message = MIMEText(body, "html" if html else "plain")
+        message["to"] = to
+        message["subject"] = subject
+        # Inside the try: a subject carrying a line break makes as_bytes raise
+        # (it refuses an embedded header), and that must be an error dict too.
+        raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
         sent = build_service("gmail", "v1").users().messages().send(userId="me", body={"raw": raw}).execute()
     except Exception as e:
         return {"error": str(e)}

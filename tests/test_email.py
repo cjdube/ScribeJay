@@ -64,12 +64,14 @@ def test_send_email_html_flag_sets_html_content_type(monkeypatch):
     assert _decode(box["raw"]).get_content_type() == "text/html"
 
 
-def test_send_email_explicit_to_overrides_default(monkeypatch):
+def test_a_subject_with_a_line_break_is_an_error_not_a_crash(monkeypatch):
+    """The fallback runs on failure paths; raising here would turn a failed
+    vault write into a crashed task with no email at all."""
     monkeypatch.setenv("BRIEF_TO_EMAIL", "owner@example.com")
     box = {}
     _patch_gmail(monkeypatch, box)
-    send_email("S", "b", to="ops@example.com")
-    assert _decode(box["raw"])["to"] == "ops@example.com"
+    out = send_email("hi\r\nBcc: evil@x.example", "b")
+    assert "error" in out and "raw" not in box
 
 
 def test_send_email_errors_when_no_recipient(monkeypatch):
