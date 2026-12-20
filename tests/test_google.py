@@ -11,6 +11,9 @@ import pytest
 
 from scribejay.core import google as ga
 
+# Bound at import, before the conftest guard replaces it for each test.
+_REAL_GET_CREDENTIALS = ga.get_credentials
+
 
 @pytest.fixture(autouse=True)
 def _fresh_service_cache():
@@ -125,8 +128,8 @@ def token(tmp_path, monkeypatch):
 def _consent(monkeypatch, response, token):
     calls = []
 
-    def fake_post(url, params=None, timeout=None):
-        calls.append({"url": url, "params": params, "timeout": timeout,
+    def fake_post(url, data=None, timeout=None):
+        calls.append({"url": url, "data": data, "timeout": timeout,
                       "token_still_on_disk": token.exists()})
         return response
 
@@ -136,12 +139,37 @@ def _consent(monkeypatch, response, token):
     return calls
 
 
+def test_a_refreshed_token_is_written_owner_only_from_the_start(monkeypatch, token):
+    """The token file holds a refresh token that never expires. It must be
+    0600 the moment it exists, not after a chmod that follows the write."""
+    class _Expired:
+        valid, expired, refresh_token = False, True, "r-new"
+
+        def refresh(self, request):
+            pass
+
+        def to_json(self):
+            return '{"refresh_token": "r-new"}'
+
+    import os
+    modes, real_replace = [], os.replace
+    monkeypatch.setattr(os, "replace",
+                        lambda src, dst: modes.append(os.stat(src).st_mode & 0o777)
+                        or real_replace(src, dst))
+    monkeypatch.setattr(ga, "_CACHED_CREDS", None)
+    monkeypatch.setattr(ga.Credentials, "from_authorized_user_file",
+                        staticmethod(lambda path: _Expired()))
+    _REAL_GET_CREDENTIALS()
+    assert modes == [0o600]
+    assert '"r-new"' in token.read_text()
+
+
 def test_consent_revokes_the_old_grant_before_asking_again(monkeypatch, token):
     """Deleting the file alone would leave the old, broader grant live at
     Google with nothing on disk to show for it."""
     calls = _consent(monkeypatch, _Resp(200), token)
     assert ga.consent() == ["y"]
-    assert calls == [{"url": ga.REVOKE_URL, "params": {"token": "r-old"},
+    assert calls == [{"url": ga.REVOKE_URL, "data": {"token": "r-old"},
                       "timeout": ga.GOOGLE_HTTP_TIMEOUT_S,
                       "token_still_on_disk": True}]
     assert not token.exists()

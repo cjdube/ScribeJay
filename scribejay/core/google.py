@@ -31,6 +31,7 @@ old grant before asking again — deleting the token file alone leaves that
 grant live at Google with nothing on disk to show it exists.
 """
 
+import json
 import os
 import threading
 
@@ -43,6 +44,7 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 
 from scribejay.core import config
+from scribejay.core.store import atomic_write_json
 
 # Outbound timeout (seconds) for every Google API call. Without it the
 # client's default httplib2 transport has NO timeout, which could hang a
@@ -153,9 +155,10 @@ def get_credentials() -> Credentials:
                 # that owns the target channel.
                 port = int(config.getenv("GOOGLE_OAUTH_PORT"))
                 creds = flow.run_local_server(port=port, prompt="select_account")
-            token_path.write_text(creds.to_json())
-            # Contains a refresh token — keep it readable only by the owner.
-            os.chmod(token_path, 0o600)
+            # Contains a refresh token. mkstemp creates the file 0600, so it is
+            # never readable by others, and the replace means a crash cannot
+            # leave a torn token behind.
+            atomic_write_json(token_path, json.loads(creds.to_json()))
 
         _CACHED_CREDS = creds
         return creds
@@ -204,7 +207,7 @@ def consent() -> list[str]:
         old = Credentials.from_authorized_user_file(str(token_path))
         token = old.refresh_token or old.token
         if token:
-            resp = requests.post(REVOKE_URL, params={"token": token},
+            resp = requests.post(REVOKE_URL, data={"token": token},
                                  timeout=GOOGLE_HTTP_TIMEOUT_S)
             if resp.status_code != 200 and "invalid_token" not in resp.text:
                 raise RuntimeError(f"Google refused the revoke ({resp.status_code}: "
