@@ -20,7 +20,7 @@ Key resolution order: --arg > env var > macOS Keychain (core/http.py:resolve_key
 import argparse
 import sys
 import urllib.parse
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -52,15 +52,25 @@ def _get_access_token(client_id: str, client_secret: str, refresh_token: str) ->
     )
     if not response.ok:
         raise RuntimeError(f"Strava token refresh failed ({response.status_code}): {response.text}")
-    return response.json()["access_token"]
+    data = response.json()
+    # Strava may hand back a new refresh token, and then the old one stops
+    # working. Keep it — but only replace the Keychain's own token, never one
+    # passed in by hand.
+    rotated = data.get("refresh_token")
+    if rotated and rotated != refresh_token and secrets.get("STRAVA_REFRESH_TOKEN") == refresh_token:
+        secrets.set("STRAVA_REFRESH_TOKEN", rotated)
+    return data["access_token"]
 
 
 def _get_activities(
     strava_client_id: Optional[str],
     strava_client_secret: Optional[str],
     strava_refresh_token: Optional[str],
-    days_back: int = 30,
+    day: date,
 ) -> list:
+    """Activities from the day before `day` to the day after it. The extra day
+    each side covers a ride that starts or ends across midnight; fetch_strava
+    keeps only `day`'s."""
     client_id = resolve_key("STRAVA_CLIENT_ID", strava_client_id)
     client_secret = resolve_key("STRAVA_CLIENT_SECRET", strava_client_secret)
     refresh_token = resolve_key("STRAVA_REFRESH_TOKEN", strava_refresh_token)
@@ -77,13 +87,16 @@ def _get_activities(
     # configured zone, not the machine's, or a TIMEZONE that differs from the
     # Mac's puts a ride on the calendar at the wrong hour. docs/timezones.md
     tz = ZoneInfo(local_timezone())
-    cutoff_date = (datetime.now(tz) - timedelta(days=days_back)).date()
-    after_epoch = int(datetime.combine(cutoff_date, datetime.min.time(), tzinfo=tz).timestamp())
+    def midnight(d: date) -> int:
+        return int(datetime.combine(d, datetime.min.time(), tzinfo=tz).timestamp())
 
     response = requests.get(
         _ACTIVITIES_URL,
         headers={"Authorization": f"Bearer {access_token}"},
-        params={"after": after_epoch, "per_page": 100},
+        # shortcut: one page of 100 over three days, never reached by one
+        # person; page through if a shared or club account is ever read.
+        params={"after": midnight(day - timedelta(days=1)),
+                "before": midnight(day + timedelta(days=2)), "per_page": 100},
         timeout=30,
     )
     if not response.ok:
@@ -103,9 +116,6 @@ def _get_activities(
                 end_dt = start_dt + timedelta(seconds=elapsed_seconds)
             except ValueError:
                 pass
-
-        if activity_date and activity_date < cutoff_date:
-            continue
 
         formatted_activities.append(
             {
@@ -137,7 +147,9 @@ def fetch_strava(
     target_date = resolve_date(date, today=datetime.now(ZoneInfo(local_timezone())).date())
 
     try:
-        activities = _get_activities(strava_client_id, strava_client_secret, strava_refresh_token)
+        activities = _get_activities(strava_client_id, strava_client_secret,
+                                     strava_refresh_token,
+                                     datetime.fromisoformat(target_date).date())
     except Exception as e:
         return {"activity_count": 0, "activities": [], "error": str(e)}
 
