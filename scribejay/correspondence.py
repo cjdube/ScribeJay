@@ -348,12 +348,15 @@ def render_page(threads: list, known: dict, day) -> str:
     is what makes "first contact" and an age in days true statements rather
     than guesses. Fold today in afterwards, with `remember_threads`.
     """
-    # Who may be named without their address beside them: anyone already in the
-    # store, plus anyone he addressed himself today. The second half exists for
+    # Who may be named without their address beside them: anyone on a stored
+    # thread he has written on, plus anyone he addressed himself today. The
+    # store also keeps threads only a stranger wrote on, so a thread without his
+    # side vouches for no one — one unanswered message would otherwise hide its
+    # sender's address for the store's 90 days. The second half exists for
     # day one — one person with a work address and a personal one is new on both,
     # so both would print an address and the two would not merge. His own To:
     # line is his data, not a stranger's claim about themselves.
-    known_addresses = {addr for row in known.values()
+    known_addresses = {addr for row in known.values() if row.get("last_outbound")
                        for addr in (row.get("people") or {})}
     known_addresses |= {addr for thread in threads
                         for addr in thread.get("addressed") or ()}

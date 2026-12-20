@@ -583,6 +583,23 @@ def test_a_stranger_borrowing_a_known_name_is_still_shown_separately():
     assert "impostor@x.example" in page
 
 
+def test_a_stranger_he_never_answered_is_not_vouched_for_by_the_store():
+    """The store keeps inbound-only threads too. One unanswered message from
+    `"Trusted Person" <impostor@...>` must not make tomorrow's page drop the
+    address — on today's threads or in Gone quiet. Once he has written on the
+    thread, it counts."""
+    unanswered = {"T": {"subject": "Hello", "first_seen": "2026-08-01 09:00",
+                        "people": {"impostor@x.example": "Trusted Person"},
+                        "last_inbound": "2026-08-01 09:00", "last_outbound": ""}}
+    today = co.group_day(
+        [], [_in(sender="Trusted Person <impostor@x.example>", thread="T2")], ME)
+    assert "impostor@x.example" in co.render_page(today, unanswered, DAY)
+    assert "impostor@x.example" in co.render_page([], unanswered, DAY)
+
+    answered = {"T": dict(unanswered["T"], last_outbound="2026-08-02 09:00")}
+    assert "impostor@x.example" not in co.render_page(today, answered, DAY)
+
+
 def test_two_addresses_he_typed_himself_merge_on_the_first_day():
     """The real page that started this: he opened a thread to Derek's work and
     personal addresses, both new, and both printed an address so neither could

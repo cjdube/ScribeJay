@@ -75,8 +75,10 @@ tomorrow, so nothing is trusted for having been written to disk once.
 **People he does not know are shown with their real address.** A stranger can
 set their display name to anything, including a name he trusts; they cannot set
 the address. `Craig Dube <impostor@x.example>` is the case this exists for.
-Anyone already in the thread store is named plainly, because by then the name is
-one he has checked.
+Anyone on a stored thread he has written on is named plainly, because by then
+the name is one he has checked. A thread only the stranger wrote on vouches for
+no one: the store keeps it for 90 days, and one unanswered message must not
+hide its sender's address for that long.
 
 **A sender cannot erase themselves.** `email.utils.getaddresses` returns
 `("", "")` for an unquoted display name containing brackets or parens, which
