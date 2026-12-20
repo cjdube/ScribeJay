@@ -253,7 +253,11 @@ def main() -> int:
                         help="show the blocks (titles included) without touching the calendar")
     args = parser.parse_args()
 
-    logger = setup_logger("claude_time_blocks")
+    # A dry run gets its own log, like the Chrome and YouTube tasks: doctor and
+    # a sibling repo read logs/claude_time_blocks.log for the run boundary
+    # lines, and a hand-run preview must not look like a scheduled run.
+    logger = setup_logger("claude_time_blocks_dryrun" if args.dry_run
+                          else "claude_time_blocks")
     logger.info("Starting AI Session Time Blocks run")
 
     if registry.skip_if_disabled("claude_time_blocks", logger):

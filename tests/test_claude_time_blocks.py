@@ -316,3 +316,17 @@ def test_main_logs_one_event_per_block(monkeypatch):
         "claude-time:2026-08-05:0900", "claude-time:2026-08-05:1400",
     ]
     assert logged[0]["summary"] == "AI · Wren — shipped the digest"
+
+
+@pytest.mark.parametrize("argv, log", [
+    (["claude_time_blocks", "--dry-run"], "claude_time_blocks_dryrun"),
+    (["claude_time_blocks"], "claude_time_blocks"),
+])
+def test_a_dry_run_uses_its_own_log_so_doctor_is_not_fooled(monkeypatch, argv, log):
+    names = []
+    monkeypatch.setattr(ctb, "setup_logger",
+                        lambda name: names.append(name) or logging.getLogger(name))
+    monkeypatch.setattr(ctb, "fetch_session_activity", lambda *a: [])
+    monkeypatch.setattr("sys.argv", argv)
+    ctb.main()
+    assert names == [log]
