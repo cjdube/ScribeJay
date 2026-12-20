@@ -18,7 +18,9 @@ from scribejay.core.dates import local_timezone
 from scribejay.core.logs import notify_failure, setup_logger
 from scribejay.core.model import backend as scribejay_backend, complete_text, log_backend, warm_model
 from scribejay.sinks.calendar import CATEGORY_COLORS, SESSION_BLOCK_SOURCE_PREFIX, set_event_color
-from scribejay.sinks.email import send_email
+# Called through the module, so the suite's email guard (tests/conftest.py)
+# patches the one name every caller looks up.
+from scribejay.sinks import email
 from scribejay.sources.calendar import get_events_in_range
 
 VALID_COLOR_IDS = {color_id for color_id, _ in CATEGORY_COLORS.values()}
@@ -113,7 +115,8 @@ def _apply_classification(events: list, classification: dict, logger) -> tuple[l
             continue
 
         result = set_event_color(event_id, color_id)
-        logger.info(f"set_event_color({event_id}, {color_id}) -> {result}")
+        (logger.warning if "error" in result else logger.info)(
+            f"set_event_color({event_id}, {color_id}) -> {result}")
         if "error" in result:
             skipped.append(event["summary"])
         else:
@@ -180,7 +183,7 @@ def main() -> int:
         logger.exception(f"Calendar colorizer run failed: {e}")
         notify_failure("calendar_colorizer", e, logger)
         try:
-            send_email(
+            email.send_email(
                 subject="Calendar colorizer run failed",
                 body=f"scribejay.calendar_colorizer raised an exception:\n\n{e}",
             )

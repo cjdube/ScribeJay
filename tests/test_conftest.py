@@ -234,6 +234,17 @@ def test_real_email_send_is_blocked():
         email.send_email(subject="probe", body="probe")
 
 
+def test_the_email_guard_reaches_the_vault_fallback(tmp_path):
+    """vault.py's fallback is the main real caller. It once bound send_email
+    at import, which the guard's patch on the email module never touched."""
+    import logging
+    from datetime import date
+
+    with pytest.raises(RuntimeError, match="real Gmail send blocked"):
+        vault.persist_or_email("body", "X", date(2026, 7, 12), "subj", "t",
+                               logging.getLogger("t"), directory=tmp_path / "gone")
+
+
 # --------------------------------------------------------------------------- #
 # Settings — the file and the Keychain the whole suite resolves through
 # --------------------------------------------------------------------------- #
@@ -327,3 +338,15 @@ def test_the_live_gmail_api_is_blocked():
 
     with pytest.raises(BaseException, match="reached the live Gmail API"):
         gmail.fetch_inbox_metadata(datetime(2026, 8, 21), datetime(2026, 8, 22))
+
+
+def test_an_unstubbed_strava_or_ollama_call_fails_loudly():
+    """Both callers catch Exception and degrade, so the guard must raise a
+    BaseException that reaches the test runner."""
+    import pytest
+    from scribejay.core import model
+    from scribejay.sources import strava
+    with pytest.raises(BaseException, match="a test reached"):
+        strava._get_access_token("id", "secret", "refresh")
+    with pytest.raises(BaseException, match="a test reached"):
+        model.requests.post("http://localhost:11434/api/chat", json={})

@@ -126,3 +126,14 @@ def test_full_success_pushes_no_alert(monkeypatch):
     _patch(monkeypatch, activities=[_activity()])
     assert strava_download.main() == 0
     assert alerts == []
+
+
+def test_a_failed_calendar_write_is_a_warning(monkeypatch, caplog):
+    """A ride that never reached the calendar is the one line worth finding."""
+    import logging
+    monkeypatch.setattr(strava_download, "log_calendar_event",
+                        lambda **k: {"error": "calendar 503"})
+    with caplog.at_level(logging.INFO):
+        assert strava_download._log_activity(_activity(), logging.getLogger("t")) is False
+    assert any(r.levelno == logging.WARNING and "calendar 503" in r.getMessage()
+               for r in caplog.records)

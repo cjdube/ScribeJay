@@ -278,6 +278,11 @@ def _isolate_ai_chat_learnings(tmp_path, monkeypatch):
     monkeypatch.setenv("SCRIBEJAY_GEMINI_CHATS_DIR", str(tmp_path / "gemini_inbox"))
 
 
+class _HttpEgress(BaseException):
+    """An unstubbed Strava or Ollama request. Not an Exception, for the same
+    reason as _ClickUpEgress below."""
+
+
 class _StubNtfyResponse:
     def raise_for_status(self):
         pass
@@ -300,8 +305,18 @@ def _block_ntfy_egress(monkeypatch):
     notify_failure fires a real push at the user's phone on every task-failure
     path a test exercises; test_notify.py re-patches both per-test to exercise
     the real code."""
-    monkeypatch.setattr(_notify.requests, "post", lambda *a, **k: _StubNtfyResponse())
-    monkeypatch.setattr(_notify.requests, "get", lambda *a, **k: _StubNtfyResponse())
+    #
+    # `_notify.requests` is the one shared requests module, so this stub also
+    # answers every other module's requests.post/get. Strava and Ollama calls
+    # would get a fake ntfy reply and a test would pass on it, so those two
+    # raise instead (BaseException: both callers catch Exception).
+    def _stub(url, *a, **k):
+        ollama = _config.getenv("OLLAMA_HOST") or "http://localhost:11434"
+        if "strava.com" in str(url) or str(url).startswith(ollama):
+            raise _HttpEgress(f"a test reached {url} — stub the caller")
+        return _StubNtfyResponse()
+    monkeypatch.setattr(_notify.requests, "post", _stub)
+    monkeypatch.setattr(_notify.requests, "get", _stub)
 
 
 @pytest.fixture(autouse=True)

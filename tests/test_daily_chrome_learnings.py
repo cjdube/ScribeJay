@@ -2,6 +2,7 @@
 Daily-Chrome entry. All collaborators are monkeypatched; nothing touches the
 model, Chrome, the vault, or Gmail."""
 
+import logging
 import sys
 from datetime import date
 
@@ -504,3 +505,14 @@ def test_the_history_log_line_carries_no_urls(monkeypatch):
     # ...and it still says enough to tell a working fetch from a broken one.
     assert "7 visits across 1 sites" in logged
     assert "www.aa.com" in logged
+
+
+def test_an_empty_draft_is_a_warning_not_a_quiet_day(stubbed_run, monkeypatch, caplog):
+    """"" is the model failing; "- None" is the model finding nothing."""
+    monkeypatch.setattr(dc, "complete_text", lambda **k: "")
+    monkeypatch.setattr(dc, "setup_logger", logging.getLogger)
+    with caplog.at_level(logging.INFO):
+        assert dc.main() == 0
+    assert stubbed_run["persists"] == []
+    assert any(r.levelno == logging.WARNING and "came back empty" in r.getMessage()
+               for r in caplog.records)

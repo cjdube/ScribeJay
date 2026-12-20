@@ -156,3 +156,11 @@ def test_session_blocks_are_left_alone_but_other_sourced_events_are_not(monkeypa
 def test_valid_color_ids_derive_from_category_colors():
     # The validation set must track the single source of truth, not a copy.
     assert cc.VALID_COLOR_IDS == {cid for cid, _ in CATEGORY_COLORS.values()}
+
+
+def test_a_failed_recolour_is_a_warning(monkeypatch, caplog):
+    monkeypatch.setattr(cc, "set_event_color", lambda eid, cid: {"error": "API exploded"})
+    with caplog.at_level(logging.INFO):
+        cc._apply_classification(_events(), {"1": WORK}, _LOGGER)
+    assert any(r.levelno == logging.WARNING and "API exploded" in r.getMessage()
+               for r in caplog.records)

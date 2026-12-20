@@ -35,7 +35,7 @@ def spy(monkeypatch):
     seen = {"emails": [], "failures": [], "writes": []}
     monkeypatch.setattr(lc, "write_entry",
                         lambda content, prefix, day, directory=None: seen["writes"].append((prefix, content, directory)) or {"written": True})
-    monkeypatch.setattr(lc, "send_email",
+    monkeypatch.setattr(lc.email, "send_email",
                         lambda subject, body: seen["emails"].append((subject, body)) or {"message_id": "m1"})
     monkeypatch.setattr(lc, "notify_failure",
                         lambda name, detail, logger=None: seen["failures"].append(str(detail)))
@@ -56,7 +56,7 @@ def test_persist_write_failure_emails_the_draft(spy, monkeypatch):
 
 def test_persist_write_and_email_both_failing_raises(spy, monkeypatch):
     monkeypatch.setattr(lc, "write_entry", lambda content, prefix, day, directory=None: {"error": "target dir not found"})
-    monkeypatch.setattr(lc, "send_email", lambda subject, body: {"error": "gmail 503"})
+    monkeypatch.setattr(lc.email, "send_email", lambda subject, body: {"error": "gmail 503"})
     with pytest.raises(RuntimeError, match="both failed"):
         lc.persist_or_email("body", "Daily-Chrome", date(2026, 7, 12), "subj", "daily_chrome_learnings", _LOG)
 

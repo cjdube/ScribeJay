@@ -10,7 +10,9 @@ from pathlib import Path
 
 from scribejay.core import config
 from scribejay.core.logs import notify_failure
-from scribejay.sinks.email import send_email
+# Called through the module, so the suite's email guard (tests/conftest.py)
+# patches the one name every caller looks up.
+from scribejay.sinks import email
 
 DEFAULT_LEARNINGS_DIR = str(Path.home() / "ScribeJay")
 
@@ -48,7 +50,7 @@ def persist_or_email(content: str, prefix: str, day, subject: str,
     if "error" in write_result:
         logger.warning("File write failed — emailing the draft so it isn't lost")
         notify_failure(task_name, "vault write failed — draft emailed instead", logger)
-        email_result = send_email(subject=subject, body=content)
+        email_result = email.send_email(subject=subject, body=content)
         logger.info(f"send_email -> {email_result}")
         if "error" in email_result:
             # send_email returns error dicts rather than raising, so check it:

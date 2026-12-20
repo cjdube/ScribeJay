@@ -352,7 +352,12 @@ def run_day(day, logger, backend: str | None, fetch: bool, dry_run: bool) -> int
     # If the model found nothing relevant (the section came back "None"),
     # skip the write rather than save an empty log.
     if not has_substantive_content(entry_text):
-        logger.info("Draft had no qualifying items; nothing to write")
+        if entry_text.strip():
+            logger.info("Draft had no qualifying items; nothing to write")
+        else:
+            # An empty reply is the model failing, not a day with nothing in it.
+            logger.warning(f"Draft came back empty ({len(entry_text)} chars) for "
+                           f"{len(chrome_sites)} site(s); nothing to write")
         return 0
 
     # After the check, not before: the check asks whether the *model* found

@@ -65,7 +65,7 @@ def _log_activity(activity: dict, logger) -> bool:
         color_id=FITNESS_COLOR_ID,
         source_id=source_id,
     )
-    logger.info(
+    (logger.warning if "error" in result else logger.info)(
         f"log_calendar_event(summary={activity.get('name')!r}, source_id={source_id}) "
         f"-> {json.dumps(result)}"
     )
