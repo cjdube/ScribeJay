@@ -207,3 +207,22 @@ def test_days_to_run_defaults_to_yesterday():
 def test_local_timezone_honors_override(monkeypatch):
     monkeypatch.setenv("TIMEZONE", "America/Chicago")
     assert local_timezone() == "America/Chicago"
+
+
+def test_today_defaults_to_the_configured_zone_not_the_macs(monkeypatch):
+    """11:00 UTC on Aug 1 is already Aug 2 in Kiritimati (+14), and Aug 1
+    almost everywhere else, so a host-clock default fails this anywhere but
+    +13/+14."""
+    import scribejay.core.dates as dates_mod
+    from datetime import datetime, timezone
+
+    instant = datetime(2026, 8, 1, 11, 0, tzinfo=timezone.utc)
+
+    class _Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant.astimezone(tz) if tz else instant.astimezone().replace(tzinfo=None)
+
+    monkeypatch.setattr(dates_mod, "datetime", _Frozen)
+    monkeypatch.setenv("TIMEZONE", "Pacific/Kiritimati")
+    assert resolve_date("today") == "2026-08-02"

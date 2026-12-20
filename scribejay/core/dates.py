@@ -168,7 +168,8 @@ def resolve_date(date_str: str, *, today: Optional[date] = None, prefer: str = "
 
     `today` is injectable so timezone-aware callers can pass their own local
     date and tests can pin the result."""
-    today = today or datetime.now().date()
+    # The configured zone, not the Mac's: "yesterday" means TIMEZONE's yesterday.
+    today = today or datetime.now(ZoneInfo(local_timezone())).date()
 
     relative = _resolve_relative_day(date_str, today, prefer)
     if relative is not None:
