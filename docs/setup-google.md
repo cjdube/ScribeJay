@@ -18,7 +18,7 @@ account at all. This page buys you four more things:
 | Working sessions logged as calendar events | `claude_time_blocks` |
 | Yesterday's events colour-coded | `calendar_colorizer` |
 | Strava rides logged onto the calendar | `strava_download` |
-| Yesterday's sent mail, and your YouTube Likes since the last finished day | `daily_correspondence`, `daily_youtube_learnings` |
+| Yesterday's mail headers (sent and arrived), and your YouTube Likes since the last finished day | `daily_correspondence`, `daily_youtube_learnings` |
 
 Budget fifteen minutes. Everything is free.
 
@@ -178,7 +178,7 @@ One scope per switched-on source, and nothing for a source that is off
 | Scope | Asked for when | Used for |
 |---|---|---|
 | `calendar.events` | Google Calendar is on | Logging Strava rides and AI session blocks; recolouring yesterday's events |
-| `gmail.readonly` | Gmail is on | Reading yesterday's **sent** mail — subjects and recipients only |
+| `gmail.readonly` | Gmail is on | Reading the headers of yesterday's mail, **sent and arrived** — sender, recipients and subject, never a body |
 | `youtube.readonly` | YouTube is on | Reading your Likes |
 | `gmail.send` | **Fallback email** (`BRIEF_TO_EMAIL`) is set | Emailing you a page when the vault write fails, and the colorizer's failure notice |
 

@@ -33,7 +33,7 @@ because there is no interactive turn to protect.
 
 **The middle step can be zero calls.** `scribejay/strava_download.py` and
 `scribejay/daily_correspondence.py` are pure field mapping — a Strava activity
-onto a calendar event, a sent-mail header onto a line — with no natural-language
+onto a calendar event, a mail header onto a line — with no natural-language
 step to hand the model. Adding one would only let it invent detail the source
 does not carry. Gather and write are the two steps that define the shape; the
 model call is what most tasks need, not what makes it a ScribeJay task.
@@ -83,8 +83,12 @@ it survives the broken interpreter it exists to repair.
   (`cli/settings_server.py`, `cli/settings_form.py`), the first-run wizard
   (`cli/init.py`) and the health check (`cli/doctor.py`). See
   [cli.md](cli.md).
+- `scribejay/core/backends/` — the cloud model clients (`gemini`,
+  `openrouter`) behind `core/model.py`. Beside them in `core/`: `text.py`
+  (`safe_label`), `urls.py` (`safe_url`) and `usage_ledger.py`.
 - `scribejay/sources/` — read-only fetchers: `calendar`, `chrome`, `clickup`,
-  `git`, `gmail`, `strava`, `transcripts`, `youtube`.
+  `git`, `gmail`, `strava`, `transcripts`, `youtube`, plus `web_fetch`, the
+  opt-in page fetcher.
 - `scribejay/sinks/` — write-only: `calendar` (log an event, recolor one),
   `email` (the vault-write fallback and the colorizer's failure notice),
   `vault` (write a day's entry to the Obsidian vault, or fall back to email

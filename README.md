@@ -92,9 +92,10 @@ into recorded answers, and `scribejay settings` changes them later. See
 There are three tiers of what a source costs you to set up:
 
 - **Tier 0 — nothing.** Chrome history, AI chat sessions, git commits. Already
-  on the machine, and none needs a permission grant.
-- **Tier 1 — your own Google Cloud project.** Calendar, sent mail, YouTube
-  Likes. Fifteen minutes, free, and unavoidable: see
+  on the machine. Chrome history can need a Full Disk Access grant for Python
+  after a python@3.12 upgrade — see [docs/cli.md](docs/cli.md).
+- **Tier 1 — your own Google Cloud project.** Calendar, mail headers (sent and
+  arrived), YouTube Likes. Fifteen minutes, free, and unavoidable: see
   [docs/setup-google.md](docs/setup-google.md) for why and how.
 - **Tier 2 — one token each.** Strava, ClickUp. Paste it into
   `scribejay settings`.
@@ -242,9 +243,10 @@ One page per job, for when a page reads wrong and you want to know why:
 
 ScribeJay is unattended — it has no chat interface and takes no requests, so
 there is nothing to authenticate a user against. Its trust boundary is what it
-*reads*: browsed page titles, sent-mail subjects, commit messages and ClickUp
-task names are all untrusted text that flows into a model prompt whose output
-becomes a written file. See "Untrusted content boundary" in
+*reads*: browsed page titles, commit messages and chat transcripts are
+untrusted text that flows into a model prompt whose output becomes a written
+file, and mail subjects and ClickUp task names are untrusted text written
+straight into a page. See "Untrusted content boundary" in
 [AGENTS.md](AGENTS.md).
 
 ## Credit

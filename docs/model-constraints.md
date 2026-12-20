@@ -55,7 +55,7 @@ prompt already contains?"**
 reaches `num_predict` and names this cause — but only if it has a logger. A
 call without `logger=` fails silently by construction.
 
-**On the cloud backends:** only the Ollama path acts on `think`. Gemini's
+**On the cloud backends:** Ollama and OpenRouter act on `think`; Gemini does not. Gemini's
 equivalent knob is `SCRIBEJAY_GEMINI_THINKING_LEVEL` (`low` by default),
 sent to every model after gemini-2.x. Not `minimal`: `gemini-3.8-flash`
 rejects it with a 400. On a one-word reply `low` spent 0–77 thinking tokens

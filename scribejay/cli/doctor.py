@@ -32,15 +32,17 @@ tomorrow morning". `notify` is excluded from probing on purpose — testing it
 means sending a real push, and a diagnostic that pings your phone is a
 diagnostic people stop running.
 
-## Chrome history needs no permission
+## Chrome history may need permission
 
 The wizard used to walk users through granting Full Disk Access to their
 terminal, which gave every command they ran access to everything and did
 nothing for the scheduled job, which runs as Python, not as the terminal.
 Measured on macOS 26.6 (2026-10-12): a launchd job with no Full Disk
 Access reads Chrome's history, while the same job is refused Safari's
-history and ~/Documents. So nothing is granted, and the
-check below only proves the file is there and is a database.
+history and ~/Documents. So the wizard grants nothing, and the check below
+proves the file opens as a database. That is not always enough: on 2026-10-16 a
+python@3.12 upgrade left the job unable to open it until Full Disk Access was
+granted again, so a failed open names the interpreter to grant.
 """
 
 import argparse
@@ -131,8 +133,8 @@ def chrome_history() -> Check:
         finally:
             conn.close()
     except sqlite3.Error as e:
-        # No grant is needed on the macOS this was measured on (see the module
-        # docstring). If an older one refuses the open, the job runs as this
+        # Usually no grant is needed, but a python@3.12 upgrade has lost one
+        # (see the module docstring). If macOS refuses the open, the job runs as this
         # interpreter, so that is what to name — never the terminal.
         return Check(FAIL, "chrome history",
                      f"cannot read {HISTORY_PATH} ({e}). If macOS refused it, "

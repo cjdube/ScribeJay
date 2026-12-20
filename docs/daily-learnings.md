@@ -100,7 +100,7 @@ in [AGENTS.md](../AGENTS.md) and [docs/model-constraints.md](model-constraints.m
 
 `LEARNINGS_DIR` — a plain folder or an Obsidian vault, whichever you set in
 `scribejay settings`. It is write-only: ScribeJay drops dated Markdown there and
-never reads it back. Sent mail is deliberately kept out of it and goes to
+never reads it back. Mail is deliberately kept out of it and goes to
 `CORRESPONDENCE_DIR` instead, so a folder that feeds a note-taking pipeline does
 not turn the people you email into note entities
 ([daily-correspondence.md](daily-correspondence.md)).

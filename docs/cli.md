@@ -17,8 +17,11 @@ scribejay migrate [--dry-run]         move an old config/.env into the settings 
 
 ## Install
 
+Not yet on PyPI, so install from a clone:
+
 ```bash
-uv tool install scribejay
+git clone https://github.com/cjdube/ScribeJay
+uv tool install ./ScribeJay
 ```
 
 macOS only. The schedule is launchd and the credential store is the macOS
@@ -115,12 +118,13 @@ that is one people stop running.
 Nothing `doctor` does writes. A health check that repaired things would hide
 the fault you ran it to explain.
 
-**Chrome needs no Full Disk Access.** Measured on macOS 26.6 (2026-10-12): a
-launchd job with no Full Disk Access reads Chrome's history, while the same job
-is refused Safari's history and ~/Documents. The wizard no longer asks you to
-grant your terminal anything. If an older macOS refuses the read, `doctor`
-names the Python file the job runs as — grant that, never the terminal, whose
-grant opens everything to every command you type.
+**Chrome history can need Full Disk Access.** Measured on macOS 26.6
+(2026-10-12), a launchd job with no grant read Chrome's history, while the same
+job was refused Safari's history and ~/Documents. But on 2026-10-16 a
+python@3.12 upgrade left the job unable to open it until Full Disk Access was
+granted to the new interpreter. The wizard asks you to grant nothing. If the
+read fails, `doctor` names the Python file the job runs as — grant that, never
+the terminal, whose grant opens everything to every command you type.
 
 ## `scribejay consent`
 

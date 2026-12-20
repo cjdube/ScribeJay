@@ -8,7 +8,7 @@ or OpenRouter) is opt-in per task.
 
 With the default Ollama backend, nothing about your day leaves the Mac mini
 at runtime. **Selecting a cloud backend sends that task's gathered input to
-the provider** — commit messages, sent-mail headers, browsing history,
+the provider** — commit messages, browsing history, AI chat transcripts,
 whatever the task feeds the model. That is Google for `gemini`, and for
 `openrouter` it is OpenRouter *plus* whichever model provider they route you
 to. Switch deliberately, and prefer the per-task override below over the

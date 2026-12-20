@@ -44,7 +44,11 @@ reason for one. See [docs/architecture.md](docs/architecture.md) for the shape.
   JSON line per model call into `logs/usage.jsonl`, written here and read only
   from outside this repo ([docs/usage-ledger.md](docs/usage-ledger.md)).
 - `scribejay/sources/` — read-only fetchers: `calendar`, `chrome`, `clickup`,
-  `git`, `gmail`, `strava`, `transcripts`, `youtube`.
+  `git`, `gmail`, `strava`, `transcripts`, `youtube`, plus `web_fetch`, the
+  opt-in page fetcher ([docs/web-fetch.md](docs/web-fetch.md)).
+- `scribejay/core/backends/` — the cloud model clients (`gemini`,
+  `openrouter`) that `core/model.py` dispatches to
+  ([docs/llm-backend.md](docs/llm-backend.md)).
 - `scribejay/sinks/` — write-only: `calendar` (log an event, recolor one),
   `email` (the vault-write fallback and the colorizer's failure notice),
   `vault` (write a day's entry to the journal folder, or fall back to email
@@ -146,9 +150,10 @@ Don't.
 
 ScribeJay has no tool registry and no interactive turn, so there is no
 model-driven write to gate. But the same untrusted text still reaches a model
-that writes files: a browsed page's title, a
-sent-mail subject, a commit message, a ClickUp task name all flow into a
-prompt whose output becomes a vault page or a calendar event. Keep the
+that writes files: a browsed page's title, a commit message, a chat
+transcript all flow into a prompt whose output becomes a vault page or a
+calendar event. (A mail subject and a ClickUp task name skip the model and
+go straight into a page — see the next paragraph.) Keep the
 gather step compacting to plain fields (title, url, count) rather than
 passing raw page bodies — that bounds the prompt, it does not make the text
 safe — and never let a source's content control which file gets written or
