@@ -146,14 +146,16 @@ def build_prompt(day, videos: list) -> str:
 
 
 def run_day(day, logger, backend: str | None, dry_run: bool, warm) -> bool:
-    """Write one day. False when the fetch failed or the page did not reach
+    """Write one day. Raises when the fetch failed; False when the page did not reach
     the vault (an emailed draft is not done: the drive is usually just
     unplugged, and the next run should retry rather than email every missed
     day). `warm` loads the model, once per run however many days it covers."""
     result = _fetch(day, logger)
     if "error" in result:
-        logger.warning(f"YouTube fetch failed for {day}; it is retried next run")
-        return False
+        # A failed run, not a quiet day: logged as a WARNING, a revoked token
+        # read as green with no alert until the 14-day catch-up lost the days
+        # (review 2026-12-20). Raised before the marker moves, so it retries.
+        raise RuntimeError(f"YouTube fetch failed for {day}: {result['error']}")
     videos = result.get("videos", [])
     if not videos:
         # Nothing Liked that day — don't litter the vault with an empty file.

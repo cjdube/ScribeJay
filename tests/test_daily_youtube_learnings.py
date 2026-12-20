@@ -245,14 +245,18 @@ def test_catchup_is_capped_at_fourteen_days(catchup):
     assert catchup["fetched"][-1] == "2026-10-11"
 
 
-def test_failed_fetch_stops_the_catchup_and_keeps_earlier_days(catchup):
+def test_failed_fetch_stops_the_catchup_and_keeps_earlier_days(catchup, monkeypatch):
     """A day whose fetch failed must be retried, not skipped: the marker stops
-    at the last day that finished, and later days wait behind it."""
+    at the last day that finished, and later days wait behind it. And the run
+    fails with a push: a revoked token must not look like a quiet day."""
+    pushes = []
+    monkeypatch.setattr(yt, "notify_failure", lambda *a, **k: pushes.append(a))
     catchup["seed"](_days_back(3))
     catchup["replies"]["2026-10-10"] = {"videos": [], "error": "boom"}
-    assert yt.main() == 0
+    assert yt.main() == 1
     assert catchup["fetched"] == ["2026-10-09", "2026-10-10"]
     assert catchup["stored"]() == "2026-10-09"
+    assert len(pushes) == 1
 
 
 def test_already_covered_does_nothing_but_still_completes(catchup, capsys):
