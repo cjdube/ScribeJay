@@ -26,7 +26,7 @@ one write in the whole command, and it is named so the rule stays checkable:
 `_folder()` touches and immediately deletes a `.scribejay-write-test` probe,
 because a writability check that does not attempt a write is not a check.
 `--probe` is the one flag that reaches the
-network, and even then it only reads: it calls the same fetchers a 4:30 run
+network, and even then it only reads: it calls the same fetchers a scheduled run
 calls, through `settings_form.test_feature`, so "0 rows" here means "0 rows
 tomorrow morning". `notify` is excluded from probing on purpose — testing it
 means sending a real push, and a diagnostic that pings your phone is a

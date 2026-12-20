@@ -91,9 +91,9 @@ a page with 8 of 10 bullets looks exactly like a page with 10.
 A scheduled task that silently produces *less* is worse than one that fails,
 because only the failure pushes an alert.
 
-**Reference implementations.** `calendar_colorizer.py:111` warns per event it
-could not colour; `claude_time_blocks.py:187` warns when a block falls back to
-`working session`; `daily_commits.py:174` warns when a day that *had* commits
+**Reference implementations.** `calendar_colorizer.py:113` warns per event it
+could not colour; `claude_time_blocks.py:186` warns when a block falls back to
+`working session`; `daily_commits.py:172` warns when a day that *had* commits
 produced a draft with no bullets. Each names the counts, so a thin page is
 visible in the log sweep rather than only in the vault.
 

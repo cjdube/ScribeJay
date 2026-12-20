@@ -51,7 +51,7 @@ asks eleven questions before writing anything is a wizard people quit.
 The default folder is `~/ScribeJay`. A folder under `~/Documents`,
 `~/Desktop`, `~/Downloads` or iCloud Drive gets a warning first: macOS closes
 those to scheduled jobs unless macOS has given Python access, so pages written
-there at 4:30 fail even though the wizard, running as your terminal, could
+there by the early-morning jobs fail even though the wizard, running as your terminal, could
 write them. `doctor` gives the same WARN, for the Gemini drop folder too.
 
 Two things worth knowing.
@@ -196,6 +196,7 @@ nothing is listening once it exits.
 ```bash
 scribejay settings                # opens the browser
 scribejay settings --no-browser   # prints the URL instead
+scribejay settings --idle-timeout 1800   # stop after 30 idle minutes (default 900 s)
 ```
 
 Every field on the page comes from `scribejay/core/schema.py` and every group

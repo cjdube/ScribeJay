@@ -146,7 +146,7 @@ publish token can't read the alert history.
 
 ## Wiring it up
 
-Set both in `scribejay settings`, under **notify**:
+Set both in `scribejay settings`, under **Failure push alerts**:
 
 | Setting | Value |
 |---|---|

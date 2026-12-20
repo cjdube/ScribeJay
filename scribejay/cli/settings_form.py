@@ -131,7 +131,7 @@ CORE_SECTION_LABELS = {
 
 # Groups that govern more than one feature, and so cannot take a feature's own
 # label. One OAuth client, three things a user declines separately.
-GROUP_LABELS = {"google": "Google (calendar, sent mail, YouTube)"}
+GROUP_LABELS = {"google": "Google (calendar, mail, YouTube)"}
 
 # One accent per tab, so the rail reads as ten places rather than ten words.
 # Mid-ramp values, chosen to hold their contrast against both a light and a

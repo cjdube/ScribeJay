@@ -70,7 +70,7 @@ FEATURES: tuple[Feature, ...] = (
             "the projects folder does not exist — set it in settings"),
     Feature("google_calendar", "Google Calendar", "google", TIER_GOOGLE,
             "Google is not set up — see docs/setup-google.md"),
-    Feature("gmail", "Gmail sent mail", "google", TIER_GOOGLE,
+    Feature("gmail", "Gmail mail headers", "google", TIER_GOOGLE,
             "Google is not set up — see docs/setup-google.md"),
     Feature("youtube", "YouTube Likes", "google", TIER_GOOGLE,
             "Google is not set up — see docs/setup-google.md"),

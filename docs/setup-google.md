@@ -112,7 +112,7 @@ mv ~/Downloads/client_secret_*.json ~/.scribejay/google_credentials.json
 chmod 600 ~/.scribejay/google_credentials.json
 ```
 
-That path is the default. To keep it somewhere else, set **Google credentials
+That path is the default. To keep it somewhere else, set **OAuth client
 file** in `scribejay settings` (the setting is `GOOGLE_CREDENTIALS_PATH`).
 
 ## 7. Consent, once, in a browser
@@ -180,7 +180,7 @@ One scope per switched-on source, and nothing for a source that is off
 | `calendar.events` | Google Calendar is on | Logging Strava rides and AI session blocks; recolouring yesterday's events |
 | `gmail.readonly` | Gmail is on | Reading the headers of yesterday's mail, **sent and arrived** — sender, recipients and subject, never a body |
 | `youtube.readonly` | YouTube is on | Reading your Likes |
-| `gmail.send` | **Fallback email** (`BRIEF_TO_EMAIL`) is set | Emailing you a page when the vault write fails, and the colorizer's failure notice |
+| `gmail.send` | **Fallback email address** (`BRIEF_TO_EMAIL`) is set | Emailing you a page when the vault write fails, and the colorizer's failure notice |
 
 `calendar.events`, not `calendar`: the full scope also lets its holder delete
 calendars and change who they are shared with, and ScribeJay only ever touches
@@ -213,7 +213,7 @@ you signed in with a different account than the one that owns the project.
 looked at.
 
 **The consent browser never opens, or the callback times out** — something
-else is holding the callback port. Change **Google OAuth port**
+else is holding the callback port. Change **Consent callback port**
 (`GOOGLE_OAUTH_PORT`) in `scribejay settings`.
 
 ## Related

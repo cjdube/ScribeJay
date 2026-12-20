@@ -144,7 +144,7 @@ they do yesterday, which is the only day they are for. The six that do:
 | Job | Flags |
 |---|---|
 | `ai_chat_learnings` | `--date` ⚠️, `--backfill N` ⚠️ |
-| `claude_time_blocks` | `--date`, `--backfill N`, `--dry-run` |
+| `claude_time_blocks` | `--date` ⚠️, `--backfill N` ⚠️, `--dry-run` |
 | `daily_chrome_learnings` | `--date`, `--backfill N`, `--dry-run`, `--web-fetch` |
 | `daily_commits` | `--date`, `--backfill N` |
 | `daily_correspondence` | `--date` ⚠️, `--backfill N` ⚠️ |

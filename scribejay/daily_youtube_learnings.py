@@ -202,7 +202,7 @@ def main() -> int:
 
     # A dry run gets its own log file, for the same reason the chrome task's
     # does: cli/doctor.py:last_run reads logs/daily_youtube_learnings.log for
-    # "Starting"/"run complete" to decide whether the 5:05 job is healthy, and
+    # "Starting"/"run complete" to decide whether the 4:05 job is healthy, and
     # a sibling repo reads the same folder — so a hand-run experiment writing
     # those lines would report a scheduled run that never happened.
     logger = setup_logger("daily_youtube_learnings_dryrun" if dry_run

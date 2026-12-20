@@ -202,7 +202,7 @@ def main() -> int:
 
         # Warmed on the first day that actually has commits, not up front: a
         # backfill over a quiet fortnight would otherwise load the model to do
-        # nothing with it, and so would most 4:55 AM runs.
+        # nothing with it, and so would most 3:55 AM runs.
         warmed = []
 
         def warm():

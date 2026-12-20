@@ -361,7 +361,7 @@ SETTINGS: tuple[Setting, ...] = (
         key="SCRIBEJAY_WEB_FETCH_TIMEOUT", section="chrome",
         name="web_fetch_timeout", type="float", feature="chrome",
         label="Page fetch timeout (seconds)",
-        help="Per-page ceiling. The whole job runs at 5:15 AM, so this times "
+        help="Per-page ceiling. The whole job runs at 4:15 AM, so this times "
              "the page count is the worst case it can add to the run.",
         default="20",
     ),
@@ -536,7 +536,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         key="SCRIBEJAY_FEATURE_GMAIL", section="features", name="gmail",
         type="bool", feature="google", default=None,
-        label="Read who you sent mail to",
+        label="Read who you emailed, and who emailed you",
         help="Leave unanswered to let ScribeJay decide from whether this is "
              "set up. Answer to override that guess in either direction.",
     ),
