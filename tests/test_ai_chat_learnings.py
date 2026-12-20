@@ -3,6 +3,7 @@ and new Gemini chats into one dated file; empty/all-"None" days write nothing;
 --backfill runs each day separately and skips Gemini. Collaborators are stubbed;
 no model, transcript, vault, or Gmail access."""
 
+import logging
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -133,6 +134,40 @@ def test_a_chat_the_model_found_nothing_in_is_still_marked_processed(stubbed, mo
     assert ai.main() == 0
     assert stubbed["persists"] == []
     assert load_json(ai.STATE_PATH, {})["gemini_processed"]["chatA.md"] == 123.0
+
+
+@pytest.mark.parametrize("reply", ["", "   \n", "I could not summarize this chat."])
+def test_an_empty_or_prose_reply_warns_and_leaves_the_gemini_chat_unprocessed(
+        stubbed, monkeypatch, caplog, reply):
+    """A failed reply is not a chat with nothing in it. It must be logged at
+    WARNING with the counts, and a Gemini chat must stay unwatermarked so the
+    next run tries it again — the watermark would otherwise skip it forever."""
+    monkeypatch.setattr(ai, "fetch_claude_sessions", lambda *a, **k: [_session()])
+    monkeypatch.setattr(ai, "fetch_gemini_chats",
+                        lambda processed, max_chars, logger=None: [{"name": "chatA.md", "mtime": 123.0, "text": "stuff"}])
+    monkeypatch.setattr(ai, "complete_text", lambda **k: reply)
+    logger = logging.getLogger("test_ai_chat_learnings")
+
+    with caplog.at_level(logging.WARNING):
+        ai._run_for_day(None, None, datetime(2024, 6, 1).date(), include_gemini=True,
+                        backend=None, max_chars=1000, logger=logger)
+
+    assert "2 of 2 chat summaries" in caplog.text
+    assert "chatA.md" not in load_json(ai.STATE_PATH, {}).get("gemini_processed", {})
+
+
+def test_a_none_reply_is_a_deliberate_drop_not_a_warning(stubbed, monkeypatch, caplog):
+    monkeypatch.setattr(ai, "fetch_claude_sessions", lambda *a, **k: [_session()])
+    monkeypatch.setattr(ai, "complete_text",
+                        lambda **k: "**Accomplished**\n- None\n**Learned**\n- None")
+    logger = logging.getLogger("test_ai_chat_learnings")
+
+    with caplog.at_level(logging.INFO):
+        ai._run_for_day(None, None, datetime(2024, 6, 1).date(), include_gemini=False,
+                        backend=None, max_chars=1000, logger=logger)
+
+    assert "1 of 1 chat(s)" in caplog.text
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 def test_backfill_runs_each_day_and_skips_gemini(stubbed, monkeypatch):

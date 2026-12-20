@@ -91,6 +91,13 @@ def _has_real_content(text: str) -> bool:
     return False
 
 
+def _is_parseable(text: str) -> bool:
+    """True if the reply has any bullet, "- None" included. False is an empty
+    or free-prose reply: the model failed, which is not the same as finding
+    nothing in the chat."""
+    return any(line.strip().startswith("- ") for line in text.splitlines())
+
+
 def _session_header(source: str, session: dict) -> str:
     """The `### ` line for one chat. Every borrowed field is neutralized.
 
@@ -198,15 +205,22 @@ def _run_for_day(start, end, day, include_gemini, backend, max_chars, logger) ->
         logger.info(f"No chats for {day}; nothing to write")
         return
 
-    sections = []
+    sections, broken = [], []
     for source, session in sessions:
         summary = _summarize(session["text"], source, logger, backend)
         if _has_real_content(summary):
             sections.append(f"### {_session_header(source, session)}\n{summary}")
+        elif not _is_parseable(summary):
+            broken.append(len(summary))
 
     newly_processed = {}
     for chat in gemini:
         summary = _summarize(chat["text"], "Gemini", logger, backend)
+        if not _is_parseable(summary):
+            # Not marked: the watermark would skip this chat forever, and an
+            # empty reply says the model failed, not that the chat was empty.
+            broken.append(len(summary))
+            continue
         # Mark processed whether or not it was useful, so we never re-summarize it.
         newly_processed[chat["name"]] = chat["mtime"]
         if _has_real_content(summary):
@@ -214,6 +228,15 @@ def _run_for_day(start, end, day, include_gemini, backend, max_chars, logger) ->
             # way a slug does, and _session_header's reasoning applies here too.
             name = safe_label(Path(chat["name"]).stem) or "unknown"
             sections.append(f"### Gemini · {name}\n{summary}")
+
+    total = len(sessions) + len(gemini)
+    if broken:
+        logger.warning(f"{len(broken)} of {total} chat summaries for {day} came back "
+                       f"empty or without a bullet (raw lengths {broken}); those "
+                       "chats are missing from the page")
+    elif len(sections) < total:
+        logger.info(f"{total - len(sections)} of {total} chat(s) for {day} had "
+                    "nothing worth keeping (the model answered - None)")
 
     if not sections:
         logger.info(f"No substantive chat summaries for {day}; nothing to write")
