@@ -40,7 +40,13 @@ FORBIDDEN_ROOTS = (
     Path.home() / ".ssh",
     Path("/System"), Path("/Library"), Path("/usr"), Path("/bin"),
     Path("/sbin"), Path("/etc"), Path("/private/etc"), Path("/var"),
+    # On macOS /var resolves to /private/var, so "/var" above never matches.
+    Path("/private/var"),
 )
+
+# Inside a forbidden root but allowed: per-user temp folders ($TMPDIR, and
+# where pytest puts tmp_path), which belong to the user, not the system.
+ALLOWED_INSIDE = (Path("/private/var/folders"),)
 
 # Folders macOS guards with a privacy prompt that a launchd job has no screen
 # to show, so a scheduled run is refused there unless its Python has Full Disk
@@ -356,8 +362,12 @@ def validate_path(setting: schema.Setting, value: str,
     except OSError as e:
         return "", f"{setting.label}: {e}"
 
+    def inside(path, root):
+        return path == root or root in path.parents
+
     for root in FORBIDDEN_ROOTS:
-        if resolved == root or root in resolved.parents:
+        exempt = any(inside(a, root) and inside(resolved, a) for a in ALLOWED_INSIDE)
+        if inside(resolved, root) and not exempt:
             return "", (f"{setting.label}: {resolved} is inside {root}, which "
                         f"ScribeJay will not write to.")
 

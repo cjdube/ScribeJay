@@ -697,3 +697,17 @@ def test_a_refusal_page_cannot_carry_a_header_the_caller_wrote(session):
     # The header is still shown — that is the point of naming it — but as text.
     assert "<script>" not in body
     assert "&lt;script&gt;" in body
+
+
+def test_a_system_folder_under_var_is_refused_on_macos():
+    """/var resolves to /private/var on macOS, so a "/var" root alone never
+    matched. Checked on the resolved path, as validate_path stores it."""
+    setting = next(s for s in schema.SETTINGS if s.key == "LEARNINGS_DIR")
+    _, error = settings_form.validate_path(setting, "/var/log")
+    assert "will not write to" in error
+
+
+def test_the_users_own_temp_folder_under_var_is_still_allowed(tmp_path):
+    setting = next(s for s in schema.SETTINGS if s.key == "LEARNINGS_DIR")
+    stored, error = settings_form.validate_path(setting, str(tmp_path))
+    assert (stored, error) == (str(tmp_path.resolve()), "")
