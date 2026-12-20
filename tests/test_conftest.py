@@ -154,6 +154,16 @@ def test_chat_transcript_sources_are_redirected_away_from_real_history():
     # ~/.claude and ~/.codex hold the user's actual session transcripts.
     assert transcripts.CLAUDE_PROJECTS_DIR != transcripts.claude_projects_dir()
     assert transcripts.CODEX_SESSIONS_DIR != transcripts.codex_sessions_dir()
+    # The functions re-read their settings on every call, and
+    # features.configured("transcripts") calls them: they must not reach home.
+    home = Path.home().resolve()
+    for d in (transcripts.claude_projects_dir(), transcripts.codex_sessions_dir()):
+        assert home not in d.resolve().parents, f"{d} is the real chat history"
+
+
+def test_chrome_history_is_redirected_away_from_the_real_browser():
+    from scribejay.sources import chrome
+    assert Path.home().resolve() not in chrome.HISTORY_PATH.resolve().parents
 
 
 def test_the_correspondence_thread_store_is_redirected_away_from_home():

@@ -89,6 +89,7 @@ from scribejay.core import notify as _notify  # noqa: E402
 from scribejay.core.backends import gemini as _gemini_backend  # noqa: E402
 from scribejay.core.backends import openrouter as _openrouter_backend  # noqa: E402
 from scribejay.sinks import email as _email  # noqa: E402
+from scribejay.sources import chrome as _chrome  # noqa: E402
 from scribejay.sources import clickup as _clickup  # noqa: E402
 from scribejay.sources import gmail as _gmail  # noqa: E402
 from scribejay.sources import transcripts as _chat_transcripts  # noqa: E402
@@ -269,6 +270,11 @@ def _isolate_ai_chat_learnings(tmp_path, monkeypatch):
                         tmp_path / "ai_chat_learnings_state.json")
     monkeypatch.setattr(_chat_transcripts, "CLAUDE_PROJECTS_DIR", tmp_path / "claude_projects")
     monkeypatch.setattr(_chat_transcripts, "CODEX_SESSIONS_DIR", tmp_path / "codex_sessions")
+    # The constants above are fixed at import. claude_projects_dir() and
+    # codex_sessions_dir() re-read these settings on every call, and
+    # features.configured("transcripts") calls them, so redirect those too.
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude_home"))
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex_home"))
     monkeypatch.setenv("SCRIBEJAY_GEMINI_CHATS_DIR", str(tmp_path / "gemini_inbox"))
 
 
@@ -278,6 +284,14 @@ class _StubNtfyResponse:
 
     def json(self):
         return {"healthy": True}
+
+
+@pytest.fixture(autouse=True)
+def _isolate_chrome_history(tmp_path, monkeypatch):
+    """Point Chrome's History file at a path that does not exist. The real
+    one is the developer's browsing; features.configured("chrome") stats it
+    and fetch_chrome_history opens it. Tests that need one set their own."""
+    monkeypatch.setattr(_chrome, "HISTORY_PATH", tmp_path / "chrome_history")
 
 
 @pytest.fixture(autouse=True)
