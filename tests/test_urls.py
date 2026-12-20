@@ -51,6 +51,19 @@ def test_safe_url_cannot_close_a_markdown_link():
     assert " " not in out
 
 
+@pytest.mark.parametrize("url", [
+    "https://example.com/a\n# Injected",
+    "https://example.com/a\r\n- item",
+    "https://example.com/a\tb",
+    "\nhttps://example.com/",
+    "https://example.com/\x7f",
+])
+def test_a_control_character_costs_the_link(url):
+    """urlparse strips tab and newline before it reads the scheme, so these
+    pass a scheme check and would end the link line in the page."""
+    assert safe_url(url) == ""
+
+
 def test_a_closing_paren_alone_is_encoded():
     # The benign case, and the common one: `)` is a legal unencoded path
     # character, so an ordinary Wikipedia url hits this with no attacker.

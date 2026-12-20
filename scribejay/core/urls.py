@@ -77,7 +77,13 @@ def safe_url(url: str) -> str:
     `_LINK_DELIMITERS`.
 
     Returning "" rather than raising is what lets a caller degrade to unlinked
-    text: a bad URL costs its link, not the whole page."""
+    text: a bad URL costs its link, not the whole page.
+
+    A control character returns "" too. urlparse strips tab and newline before
+    it reads the scheme, so they would pass the check above and then end the
+    link line in the page."""
+    if any(ord(c) < 0x20 or ord(c) == 0x7f for c in url or ""):
+        return ""
     try:
         if urlparse(url).scheme not in ("http", "https"):
             return ""
