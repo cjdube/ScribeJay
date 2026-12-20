@@ -239,8 +239,10 @@ def model_checks() -> list[Check]:
         else:
             from scribejay.core.http import resolve_key
 
-            out.append(Check(OK if resolve_key(key) else FAIL, "model key",
-                             f"{key} is set" if resolve_key(key)
+            # One lookup: each is a `security` subprocess, and two could disagree.
+            present = resolve_key(key)
+            out.append(Check(OK if present else FAIL, "model key",
+                             f"{key} is set" if present
                              else f"{key} is not set — add it in `scribejay settings`"))
     return out
 
