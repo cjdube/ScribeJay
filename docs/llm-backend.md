@@ -122,7 +122,7 @@ here rather than a separate backend per provider.
   through the same layers as every other credential (env var -> Keychain), so
   the settings screen can store it in the Keychain.
 - `OPENROUTER_MODEL` — a slug from <https://openrouter.ai/models>, e.g.
-  `anthropic/claude-sonnet-5` (the default) or `openai/gpt-5`. A wrong slug is
+  `anthropic/claude-sonnet-5.6` (the default) or `openai/gpt-5`. A wrong slug is
   an HTTP error naming the slug, not a silent substitution.
 - `OPENROUTER_MAX_OUTPUT_TOKENS` — ceiling on one reply, default 8192.
 - Dependency: none. It is `requests`, which is already required.
@@ -160,7 +160,8 @@ supply it.
 Reasoning is left at the model's own default, except on a call that passes
 `think=False` (every template-filling call — see
 [model-constraints.md](model-constraints.md)), which sends
-`reasoning: {enabled: false}`. Reasoning tokens are billed and, on some
+`reasoning: {enabled: false}`. Sonnet 5.6, the default, cannot turn reasoning
+off, so it gets `reasoning: {effort: low}` instead. Reasoning tokens are billed and, on some
 models, drawn from the same output budget, so a reasoning model left on can
 return an empty draft. That case logs a WARNING naming it rather than writing
 a blank page quietly.

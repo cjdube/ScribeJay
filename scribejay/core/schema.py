@@ -267,10 +267,10 @@ SETTINGS: tuple[Setting, ...] = (
         key="OPENROUTER_MODEL", section="model", name="openrouter_model",
         label="OpenRouter model",
         help="Used only when the backend is 'openrouter'. A slug from "
-             "https://openrouter.ai/models, e.g. anthropic/claude-sonnet-5 "
+             "https://openrouter.ai/models, e.g. anthropic/claude-sonnet-5.6 "
              "(the default, and a paid frontier model), or an @preset/ slug. "
              "The models page prices every slug; a ':free' one costs nothing.",
-        default="anthropic/claude-sonnet-5",
+        default="anthropic/claude-sonnet-5.6",
     ),
     Setting(
         key="OPENROUTER_MAX_OUTPUT_TOKENS", section="model",

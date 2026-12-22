@@ -20,7 +20,7 @@ from scribejay.core.backends import openrouter
 _REAL_POST = openrouter._post
 
 
-def _reply(content="ok", finish_reason="stop", model="anthropic/claude-sonnet-5"):
+def _reply(content="ok", finish_reason="stop", model="anthropic/claude-sonnet-5.6"):
     return {
         "model": model,
         "choices": [{"message": {"role": "assistant", "content": content},
@@ -59,7 +59,7 @@ def test_usage_carries_the_served_model_not_the_slug_asked_for(monkeypatch):
     _patch_post(monkeypatch, _reply(model="google/gemini-2.5-flash"))
 
     message = openrouter._openrouter_chat(
-        [{"role": "user", "content": "hey"}], model="anthropic/claude-sonnet-5:floor")
+        [{"role": "user", "content": "hey"}], model="anthropic/claude-sonnet-5.6:floor")
 
     assert message["_usage"]["model"] == "google/gemini-2.5-flash"
 
@@ -70,9 +70,9 @@ def test_usage_falls_back_to_the_requested_slug(monkeypatch):
     _patch_post(monkeypatch, reply)
 
     message = openrouter._openrouter_chat(
-        [{"role": "user", "content": "hey"}], model="anthropic/claude-sonnet-5")
+        [{"role": "user", "content": "hey"}], model="anthropic/claude-sonnet-5.6")
 
-    assert message["_usage"]["model"] == "anthropic/claude-sonnet-5"
+    assert message["_usage"]["model"] == "anthropic/claude-sonnet-5.6"
 
 
 def test_usage_maps_completion_tokens_onto_output_tokens(monkeypatch):
@@ -131,7 +131,8 @@ def test_think_false_turns_reasoning_off_and_nothing_else_touches_it(monkeypatch
     # reasoning; think=None means "leave the model's own default alone".
     captured = _patch_post(monkeypatch, _reply())
 
-    openrouter._openrouter_chat([{"role": "user", "content": "hey"}], think=False)
+    openrouter._openrouter_chat([{"role": "user", "content": "hey"}],
+                                model="openai/gpt-5", think=False)
     assert captured["calls"][0]["payload"]["reasoning"] == {"enabled": False}
 
     openrouter._openrouter_chat([{"role": "user", "content": "hey"}], think=None)
@@ -139,6 +140,14 @@ def test_think_false_turns_reasoning_off_and_nothing_else_touches_it(monkeypatch
 
     openrouter._openrouter_chat([{"role": "user", "content": "hey"}], think=True)
     assert "reasoning" not in captured["calls"][2]["payload"]
+
+
+def test_sonnet_5_6_gets_low_effort_because_it_cannot_turn_reasoning_off(monkeypatch):
+    captured = _patch_post(monkeypatch, _reply())
+
+    openrouter._openrouter_chat([{"role": "user", "content": "hey"}],
+                                model="anthropic/claude-sonnet-5.6", think=False)
+    assert captured["calls"][0]["payload"]["reasoning"] == {"effort": "low"}
 
 
 def test_the_call_always_carries_a_timeout(monkeypatch):
@@ -190,15 +199,15 @@ def test_a_missing_key_raises_before_the_network(monkeypatch):
 # ---- the logging that makes a silently different model visible ---------------
 
 def test_the_log_names_the_model_asked_for_and_the_one_served(monkeypatch, caplog):
-    monkeypatch.setenv("OPENROUTER_MODEL", "anthropic/claude-sonnet-5")
-    _patch_post(monkeypatch, _reply(model="anthropic/claude-haiku-4.5"))
+    monkeypatch.setenv("OPENROUTER_MODEL", "anthropic/claude-sonnet-5.6")
+    _patch_post(monkeypatch, _reply(model="anthropic/claude-haiku-5.5"))
     logger = logging.getLogger("test_openrouter.served")
 
     with caplog.at_level(logging.INFO, logger=logger.name):
         openrouter._openrouter_chat([{"role": "user", "content": "hey"}], logger=logger)
 
-    assert "model=anthropic/claude-sonnet-5" in caplog.text
-    assert "served=anthropic/claude-haiku-4.5" in caplog.text
+    assert "model=anthropic/claude-sonnet-5.6" in caplog.text
+    assert "served=anthropic/claude-haiku-5.5" in caplog.text
 
 
 def test_a_truncated_reply_warns(monkeypatch, caplog):

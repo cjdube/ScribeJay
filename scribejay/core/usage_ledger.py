@@ -103,6 +103,8 @@ _PRICES = {
     "gemini-3.6-flash": (0.75, 3.75),
     "gemini-3.7-flash": (0.75, 3.75),
     "gemini-3.8-flash": (0.75, 3.75),
+    # OpenRouter's rate, checked against openrouter.ai/api/v1/models 2026-12-21.
+    "anthropic/claude-sonnet-5.6": (2.00, 10.00),
 }
 
 

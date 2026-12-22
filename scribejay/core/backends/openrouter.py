@@ -29,7 +29,7 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 # Default hosted model when the OpenRouter backend is selected but no model is
 # pinned. A capable frontier model rather than a cheap one: someone who picked
 # this backend picked it to escape the small local model.
-OPENROUTER_DEFAULT_MODEL = "anthropic/claude-sonnet-5"
+OPENROUTER_DEFAULT_MODEL = "anthropic/claude-sonnet-5.6"
 
 # Every HTTP call gets an explicit timeout. Not a setting: unlike the Ollama
 # timeout, which guards a machine that may be loading a 20GB model off disk,
@@ -88,7 +88,11 @@ def _openrouter_chat(
     # local models. A caller that passed think=False wants a filled template,
     # so say so; leave the model's own default alone otherwise.
     if think is False:
-        payload["reasoning"] = {"enabled": False}
+        # shortcut: Sonnet 5.6 cannot turn reasoning off, so ask for the least.
+        # Add other mandatory-reasoning slugs here if one gets used.
+        payload["reasoning"] = (
+            {"effort": "low"} if model.startswith("anthropic/claude-sonnet-5.6")
+            else {"enabled": False})
 
     data = _post(payload, OPENROUTER_TIMEOUT_S if timeout is None else timeout)
 

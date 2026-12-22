@@ -64,7 +64,8 @@ there, so it does not turn thinking off; keep the output cap generous. Gemini 2.
 Google's 2026-10 notice says later models answer a budget with 400
 INVALID_ARGUMENT — see `scribejay/core/backends/gemini.py`. ScribeJay never
 sends `temperature`, `top_p` or `top_k`, which the same notice retires. OpenRouter
-translates `think=False` into `reasoning: {enabled: false}`; see
+translates `think=False` into `reasoning: {enabled: false}` (`effort: low` for
+Sonnet 5.6); see
 [llm-backend.md](llm-backend.md).
 
 ## Degrading on bad model output must be logged
