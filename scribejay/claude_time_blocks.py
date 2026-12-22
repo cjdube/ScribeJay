@@ -241,6 +241,12 @@ def _run_for_day(start, end, day, gap, min_minutes, max_chars, backend,
             logger.warning(f"Could not log the block at {block['start']:%H:%M}: {result['error']}")
             continue
         logged.append(block)
+    if not dry_run and len(logged) < len(blocks):
+        # Only yesterday is ever run, so a missed block is lost unless someone
+        # hears about it — a revoked token read as green on 2026-12-18.
+        notify_failure("claude_time_blocks",
+                       f"{len(blocks) - len(logged)} of {len(blocks)} blocks for {day} "
+                       "failed to log — see the claude_time_blocks.log log", logger)
     return logged
 
 

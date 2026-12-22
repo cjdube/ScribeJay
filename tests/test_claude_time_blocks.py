@@ -209,10 +209,25 @@ def test_a_failed_insert_does_not_cost_the_rest_of_the_day(monkeypatch):
     events = [_at(9, 0), _at(9, 15), _at(14, 0), _at(14, 15)]
     monkeypatch.setattr(ctb, "fetch_session_activity", lambda *a: events)
 
+    pushes = []
+    monkeypatch.setattr(ctb, "notify_failure", lambda *a: pushes.append(a[1]))
+
     logged = ctb._run_for_day(None, None, DAY, 20, 10, 6000, None,
                               lambda: None, False, _LOGGER)
 
     assert [b["start"].hour for b in logged] == [14]
+    # Only yesterday runs, so a lost block must reach the phone.
+    assert len(pushes) == 1 and "1 of 2 blocks" in pushes[0]
+
+
+def test_a_clean_day_sends_no_push(monkeypatch):
+    monkeypatch.setattr(ctb, "complete_text", lambda **k: "did a thing")
+    monkeypatch.setattr(ctb, "log_calendar_event", lambda **k: {"event_id": "e"})
+    monkeypatch.setattr(ctb, "fetch_session_activity", lambda *a: [_at(9, 0), _at(9, 15)])
+    monkeypatch.setattr(ctb, "notify_failure", _never_called)
+
+    assert len(ctb._run_for_day(None, None, DAY, 20, 10, 6000, None,
+                                lambda: None, False, _LOGGER)) == 1
 
 
 def test_dry_run_writes_nothing(monkeypatch):
