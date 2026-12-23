@@ -6,7 +6,7 @@ import-only compatibility pointer `@AGENTS.md`.
 
 ScribeJay is a local-first journaling agent: it keeps the record of what
 actually happened — Strava activities logged onto the calendar, yesterday's
-events colour-coded after the fact, Claude/Codex working time turned into AI
+events colour-coded after the fact, Claude/Codex/Antigravity working time turned into AI
 Session Time Blocks, and a daily page in the journal folder built from Chrome
 history, YouTube Likes, Claude/Codex/Antigravity/Gemini chats and the day's commits. That
 folder is a plain directory or an Obsidian vault, whichever the user points at.
@@ -26,7 +26,7 @@ reason for one. See [docs/architecture.md](docs/architecture.md) for the shape.
 - `scribejay/core/` — the settings/model/logging/notify/store/http/dates/
   google seam every task reads through. `core/model.py` is the one choke
   point for every model call — three tasks make one, `ai_chat_learnings` one
-  per chat, `claude_time_blocks` one per block, and `daily_chrome_learnings`
+  per chat, `ai_session_time_blocks` one per block, and `daily_chrome_learnings`
   one draft plus one per fetched page when web fetch is on
   ([docs/web-fetch.md](docs/web-fetch.md)) and one otherwise; `strava_download`
   and `daily_correspondence` make none at all. A failing cloud backend is

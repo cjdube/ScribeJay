@@ -46,7 +46,7 @@ See [docs/cli.md](docs/cli.md) for every command.
 | Job | Schedule | Writes | Needs |
 |---|---|---|---|
 | `ai_chat_learnings` | 3:30 AM | Yesterday's Claude Code / Codex / Antigravity / Gemini chats, summarized to a page | nothing |
-| `claude_time_blocks` | 3:45 AM | Claude Code / Codex working sessions, as calendar events | Google |
+| `ai_session_time_blocks` | 3:45 AM | Claude Code / Codex / Antigravity working sessions, as calendar events | Google |
 | `daily_commits` | 3:55 AM | Yesterday's git commits across your projects, to a page | nothing |
 | `daily_youtube_learnings` | 4:05 AM | YouTube Likes since the last finished day (up to 14 days, catches up), summarized to a page | Google |
 | `daily_chrome_learnings` | 4:15 AM | Yesterday's Chrome browsing, summarized to a page | nothing |
@@ -64,7 +64,7 @@ one call. `daily_chrome_learnings` makes one draft plus one more per page it
 fetches when web fetch is on ([docs/web-fetch.md](docs/web-fetch.md)), and one
 in total when it is off — which is the default, and the only count that scales
 with a day's browsing rather than with a fixed number of jobs.
-`ai_chat_learnings` makes one per chat and `claude_time_blocks` one
+`ai_chat_learnings` makes one per chat and `ai_session_time_blocks` one
 per block, each small and bounded. `strava_download` and `daily_correspondence`
 make **none at all** — an activity's fields and a mail header need no
 sentence written about them, and asking for one would only invent detail the
@@ -144,7 +144,7 @@ they do yesterday, which is the only day they are for. The six that do:
 | Job | Flags |
 |---|---|
 | `ai_chat_learnings` | `--date` ⚠️, `--backfill N` ⚠️ |
-| `claude_time_blocks` | `--date` ⚠️, `--backfill N` ⚠️, `--dry-run` |
+| `ai_session_time_blocks` | `--date` ⚠️, `--backfill N` ⚠️, `--dry-run` |
 | `daily_chrome_learnings` | `--date`, `--backfill N`, `--dry-run`, `--web-fetch` |
 | `daily_commits` | `--date`, `--backfill N` |
 | `daily_correspondence` | `--date` ⚠️, `--backfill N` ⚠️ |
@@ -156,7 +156,7 @@ of the Trash today — and the old page is overwritten, not merged. Use it for a
 day that never got written, never to refresh one that did.
 [docs/daily-correspondence.md](docs/daily-correspondence.md) has the detail.
 
-⚠️ **`claude_time_blocks` is safe to backfill only for a day it has never
+⚠️ **`ai_session_time_blocks` is safe to backfill only for a day it has never
 written.** Re-running it over a day that already holds generated
 `claude-time:` blocks can shift the block boundaries, and the dedup key cannot
 reconcile the old shape with the new one — so dry-run first.
@@ -170,7 +170,7 @@ a page rewrites it without its Gemini sections.
 remaining tasks re-read a local file that does not shrink, so their backfills
 are safe.
 
-`--dry-run` exists only on `claude_time_blocks`, `daily_chrome_learnings`
+`--dry-run` exists only on `ai_session_time_blocks`, `daily_chrome_learnings`
 and `daily_youtube_learnings`.
 Ask any task for its own list with `python -m scribejay.<task> --help`.
 

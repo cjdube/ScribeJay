@@ -16,7 +16,8 @@ these consumer products, so we use what lands on disk):
   guardians, subagents, and injected context are excluded.
 - Google Antigravity writes a JSONL transcript per conversation under
   ~/.gemini/antigravity. We keep the user's requests and the visible replies, and
-  skip the helper agents a conversation starts on its own. Learnings only.
+  skip the helper agents a conversation starts on its own. Time tracking also
+  keeps the timestamps of tool records, as it does for Codex.
 - A Gemini "drop folder" (SCRIBEJAY_GEMINI_CHATS_DIR): gemini.google.com has no local
   footprint, so the user drops an exported .md/.txt/.json file per conversation and we pick up
   anything not yet processed. Files are never modified or deleted.
@@ -568,13 +569,12 @@ def _antigravity_files(start: datetime) -> list[Path]:
     return paths
 
 
-def _read_antigravity_day(path: Path, start: datetime, end: datetime,
-                          max_chars: int, logger=None) -> dict | None:
-    """One Antigravity conversation's visible text for the local day."""
+def _antigravity_records(path: Path, logger=None) -> list[dict]:
+    """Every record of a conversation the user took part in, else []."""
     try:
         lines = path.read_text(errors="replace").splitlines()
     except OSError:
-        return None
+        return []
     records = []
     for line in lines:
         try:
@@ -584,22 +584,38 @@ def _read_antigravity_day(path: Path, start: datetime, end: datetime,
         if isinstance(record, dict):
             records.append(record)
     if not records:
-        return None
+        return []
 
     # A helper agent is opened by its parent's system message and never hears
     # from the user. Its result is already in the parent's conversation.
     if not any(record.get("type") == "USER_INPUT" for record in records):
         if records[0].get("type") != "SYSTEM_MESSAGE" and logger:
             logger.warning(f"Antigravity chat has no user message; skipping {path}")
-        return None
+        return []
+    return records
 
+
+def _antigravity_turn(record: dict) -> str | None:
+    """A record's visible turn: None for tool output, a tool call or a system
+    notice, and "" for a user message in a format this does not know."""
+    kind = record.get("type")
+    content = record.get("content")
+    if kind not in ("USER_INPUT", "PLANNER_RESPONSE") or not content:
+        return None
+    if kind == "PLANNER_RESPONSE":
+        return f"Assistant: {str(content).strip()}"
+    # The app appends its own metadata after the typed request.
+    request = _ANTIGRAVITY_REQUEST_RE.search(str(content))
+    return f"User: {request.group(1).strip()}" if request else ""
+
+
+def _read_antigravity_day(path: Path, start: datetime, end: datetime,
+                          max_chars: int, logger=None) -> dict | None:
+    """One Antigravity conversation's visible text for the local day."""
     turns, first_ts, unreadable, replies = [], None, 0, 0
-    for record in records:
-        kind = record.get("type")
-        content = record.get("content")
-        # Every other type is tool output or a system notice. A reply with no
-        # content is a tool call.
-        if kind not in ("USER_INPUT", "PLANNER_RESPONSE") or not content:
+    for record in _antigravity_records(path, logger):
+        turn = _antigravity_turn(record)
+        if turn is None:
             continue
         ts = _parse_ts(record.get("created_at"))
         if ts is None:
@@ -608,16 +624,10 @@ def _read_antigravity_day(path: Path, start: datetime, end: datetime,
         ts_local = ts.astimezone(start.tzinfo)
         if not (start <= ts_local <= end):
             continue
-        if kind == "USER_INPUT":
-            # The app appends its own metadata after the typed request.
-            request = _ANTIGRAVITY_REQUEST_RE.search(str(content))
-            if request is None:
-                unreadable += 1
-                continue
-            turn = f"User: {request.group(1).strip()}"
-        else:
-            replies += 1
-            turn = f"Assistant: {str(content).strip()}"
+        if not turn:
+            unreadable += 1
+            continue
+        replies += int(record["type"] == "PLANNER_RESPONSE")
         if first_ts is None:
             first_ts = ts_local
         turns.append(turn)
@@ -651,6 +661,43 @@ def fetch_antigravity_sessions(start: datetime, end: datetime,
 
     sessions.sort(key=lambda s: s["started_at"])
     return sessions
+
+
+def fetch_antigravity_session_activity(start: datetime, end: datetime, logger=None) -> list[dict]:
+    """Every timestamped event from Antigravity conversations the user took part
+    in, in fetch_session_activity's shape. Tool records carry no `text`."""
+    out = []
+    index = None
+    for path in _antigravity_files(start):
+        events, undated = [], 0
+        for record in _antigravity_records(path, logger):
+            ts = _parse_ts(record.get("created_at"))
+            if ts is None:
+                undated += 1
+                continue
+            ts_local = ts.astimezone(start.tzinfo)
+            if start <= ts_local <= end:
+                events.append((ts_local, _antigravity_turn(record) or None))
+        if undated and logger:
+            logger.warning(f"Ignored {undated} Antigravity record(s) with no readable "
+                           f"time in {path}")
+        if not events:
+            continue
+        if index is None:
+            index = _antigravity_index(logger)
+        conversation = path.parents[2].name
+        project, title = index.get(conversation, ("", ""))
+        for ts_local, text in events:
+            out.append({
+                "ts": ts_local,
+                "project": project or "unknown",
+                "slug": title,
+                "session": conversation,
+                "text": text,
+            })
+
+    out.sort(key=lambda event: event["ts"])
+    return out
 
 
 def _session_files(start: datetime) -> list[Path]:

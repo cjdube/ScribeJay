@@ -1,12 +1,13 @@
 # AI Session Time Blocks — how it works
 
-A daily unattended task that reconstructs yesterday's Claude Code and Codex Desktop
-working hours and logs them to Google Calendar, so the calendar records how the day
-actually went without anyone remembering to block it out after the fact.
+A daily unattended task that reconstructs yesterday's Claude Code, Codex Desktop
+and Google Antigravity working hours and logs them to Google Calendar, so the
+calendar records how the day actually went without anyone remembering to block it
+out after the fact.
 
-Code: `scribejay/claude_time_blocks.py` (the compatibility-preserved task),
-`scribejay/sources/transcripts.py` (`fetch_session_activity` and
-`fetch_codex_session_activity`, shared with `ai_chat_learnings`).
+Code: `scribejay/ai_session_time_blocks.py`,
+`scribejay/sources/transcripts.py` (`fetch_session_activity`,
+`fetch_codex_session_activity` and `fetch_antigravity_session_activity`, shared with `ai_chat_learnings`).
 
 It is a **companion** to [ai-chat-learnings](ai-chat-learnings.md), not part of it:
 the learnings review — *what* was accomplished — is worth having whether or not you
@@ -18,13 +19,15 @@ either can be scheduled without the other.
 Claude Code timestamps every event it writes to
 `<CLAUDE_CONFIG_DIR>/projects/<slug>/<uuid>.jsonl`, so the day is already on
 disk (`CLAUDE_CONFIG_DIR` defaults to `~/.claude`). Codex Desktop likewise writes
-timestamped JSONL under `${CODEX_HOME:-~/.codex}/sessions`.
+timestamped JSONL under `${CODEX_HOME:-~/.codex}/sessions`, and Antigravity under
+`~/.gemini/antigravity`.
 
 Sessions a headless agent started on its own are not the user's work, so both Claude readers skip any whose working directory is inside `SCRIBEJAY_EXCLUDED_SESSIONS_DIR` (default `~/Projects/.wren-builds`, the build-worktree root). The match is on the project folder name — Claude Code's encoding of the working directory, every non-alphanumeric character replaced by `-` — so it costs a string comparison and never a file read.
 
 `fetch_session_activity` returns one entry per timestamped event —
 `{ts, project, slug, session, text}` — across Claude sessions. The Codex reader
-returns the same shape, with an empty slug. Both readers keep timestamped tool,
+returns the same shape, with an empty slug; the Antigravity reader puts the chat's
+title there. All three keep timestamped tool,
 reasoning, event, and metadata records the learnings task drops: an agent grinding
 through tools for twenty minutes with nothing said out loud is still work. `text`
 is populated only for visible user/assistant conversation, so private reasoning,
@@ -38,9 +41,13 @@ which would otherwise duplicate activity already represented by its original sou
 Codex JSONL is a private observed format, not a stable public API; suspicious schema
 changes warn and degrade instead of failing the whole daily run.
 
+Antigravity helper agents — conversations the user never typed in — are skipped the
+same way. A chat started outside any project shows as `unknown`. Its format is
+private too, so a change warns and degrades.
+
 ## One timeline, not one per session
 
-Every Claude and Codex session's events are pooled into a **single** timeline and
+Every session's events, from all three agents, are pooled into a **single** timeline and
 split on idle gaps.
 The obvious alternative — one calendar event per session — does not work, and the
 real data is why:
@@ -80,12 +87,13 @@ AI · ScribeJay, NotesIndexer — implemented check_slug_typos linting rule
   Claude · ScribeJay · fix-the-slug-lint — 8:05 to 9:21 AM
   Codex · NotesIndexer — 9:09 to 9:21 AM
 
-  Logged by ScribeJay from local Claude Code and Codex Desktop session logs.
+  Logged by ScribeJay from local Claude Code, Codex Desktop and Antigravity session logs.
 ```
 
 Python owns the structure — the timeline, the rounding, the `AI · <projects> —`
 prefix, and the agent/session description lines with their exact spans. Claude's
-conversation slug is included where available; Codex has none. The model writes
+conversation slug or Antigravity's chat title is included where available; Codex has
+neither. The model writes
 only the phrase after the dash: one
 bounded call per block (2–6 a day, ~2k prompt tokens each), `think=False`, capped at
 60 characters. An empty or unusable response falls back to `working session` **and
@@ -116,10 +124,10 @@ on every event so the filter has something to match.
 ## Running it by hand
 
 ```bash
-.venv/bin/python -m scribejay.claude_time_blocks --date 2026-08-05 --dry-run
+.venv/bin/python -m scribejay.ai_session_time_blocks --date 2026-08-05 --dry-run
 ```
 ```bash
-.venv/bin/python -m scribejay.claude_time_blocks --backfill 7
+.venv/bin/python -m scribejay.ai_session_time_blocks --backfill 7
 ```
 
 `--dry-run` still calls the model (the titles are the part worth checking) but never
@@ -128,7 +136,7 @@ record. Only a failure pushes to the phone.
 
 This rollout is **forward-only**. It does not rewrite existing Claude-only calendar
 events. Do not backfill a day that already contains generated `claude-time:` blocks:
-adding Codex activity can change the combined block boundaries, and the legacy
+adding another agent's activity can change the combined block boundaries, and the legacy
 start-time dedup key cannot reconcile the old and new shapes. Backfill remains safe
 for days this task has never generated. Events blocked out manually are likewise
 invisible to the dedup key, so dry-run first.
@@ -139,14 +147,19 @@ Transcript text is untrusted input (it contains web and tool output that may car
 prompt injection); the task only reads local files and writes a calendar event, and
 the blurb prompt treats transcript content as data, not instructions. It runs on the
 local model by design. Known credential shapes are redacted before the blurb
-prompt is built — see [ai-chat-learnings.md](ai-chat-learnings.md#safety). `SCRIBEJAY_CLAUDE_TIME_BLOCKS_BACKEND` is retained as the
-legacy per-task override name; choosing a cloud backend sends transcript text from
-both supported agents off-device.
+prompt is built — see [ai-chat-learnings.md](ai-chat-learnings.md#safety). `SCRIBEJAY_AI_SESSION_TIME_BLOCKS_BACKEND` is the
+per-task override; choosing a cloud backend sends transcript text from all three
+agents off-device.
 
-## Compatibility names
+## The old name
 
-The module, launchd label, log filename, task key, backend override, and
-`claude-time:` prefix all predate Codex ingestion and remain unchanged. Keeping them
-preserves dashboard history, launchd installation, model configuration, calendar
-deduplication, and colorizer behavior while the user-facing capability is now named
-**AI Session Time Blocks**.
+Until December 2026 this task was called `claude_time_blocks`. The module, launchd
+label, log filename, task key and backend override were all renamed. Only the
+`claude-time:` prefix stays: events already on the calendar carry it, and the
+dedup lookup and the colorizer both match on it. Rows in `logs/usage.jsonl` from
+before the rename keep the old task name.
+
+An install made before the rename must unload `local.scribejay.claudetimeblocks`
+and delete its plist by hand — `scribejay schedule install` only manages tasks
+that still exist — and must rename any `SCRIBEJAY_CLAUDE_TIME_BLOCKS_BACKEND`
+override.

@@ -29,7 +29,7 @@ Two settings, resolved as
   quality matters most at a cloud model, leave the rest local.
 
 Wired task keys: `AI_CHAT_LEARNINGS`, `CALENDAR_COLORIZER`,
-`CLAUDE_TIME_BLOCKS`, `DAILY_CHROME_LEARNINGS`, `DAILY_COMMITS`,
+`AI_SESSION_TIME_BLOCKS`, `DAILY_CHROME_LEARNINGS`, `DAILY_COMMITS`,
 `DAILY_YOUTUBE_LEARNINGS`. (`strava_download` and `daily_correspondence` use
 no model at all — pure field mapping, see [architecture.md](architecture.md).)
 

@@ -195,7 +195,7 @@ dropdown.
 renaming "Work" to "Day job" breaks nothing. Three are read:
 
 - `work` — the colour AI Session Time Blocks are logged with
-  (`scribejay/claude_time_blocks.py`)
+  (`scribejay/ai_session_time_blocks.py`)
 - `fitness` — the colour Strava activities are logged with
   (`scribejay/strava_download.py`)
 - `fallback` — the colorId the colorizer uses when it cannot classify an event

@@ -40,7 +40,7 @@ def test_calendar_categories_complete():
 
 def test_calendar_roles_present():
     roles = [c.get("role") for c in prefs.calendar_categories() if c.get("role")]
-    # claude_time_blocks needs work, strava_download needs fitness,
+    # ai_session_time_blocks needs work, strava_download needs fitness,
     # calendar_colorizer needs exactly one fallback.
     for role in ("work", "fitness"):
         assert role in roles, f"no category has role {role!r}"

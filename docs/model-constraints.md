@@ -93,7 +93,7 @@ A scheduled task that silently produces *less* is worse than one that fails,
 because only the failure pushes an alert.
 
 **Reference implementations.** `calendar_colorizer.py:113` warns per event it
-could not colour; `claude_time_blocks.py:186` warns when a block falls back to
+could not colour; `ai_session_time_blocks.py:190` warns when a block falls back to
 `working session`; `daily_commits.py:172` warns when a day that *had* commits
 produced a draft with no bullets. Each names the counts, so a thin page is
 visible in the log sweep rather than only in the vault.
@@ -115,7 +115,7 @@ is someone who already knew the right answer.
 |---|---|
 | Local day windows over UTC sources | `scribejay/core/dates.py:local_timezone` — [timezones.md](timezones.md) |
 | Commit and line totals | `scribejay/journal.py:commit_totals_line` |
-| Time-block boundaries and rounding | `scribejay/claude_time_blocks.py` |
+| Time-block boundaries and rounding | `scribejay/ai_session_time_blocks.py` |
 | The video list and its links | `scribejay/journal.py`, via `core/urls.py:safe_url` |
 | Section headers, ordering, file names | every task's write step |
 

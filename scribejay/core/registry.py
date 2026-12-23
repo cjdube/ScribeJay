@@ -48,7 +48,7 @@ class Task:
 TASKS: tuple[Task, ...] = (
     Task("ai_chat_learnings", "AI chat learnings", ("transcripts",),
          3, 30, "AI chat learnings run complete"),
-    Task("claude_time_blocks", "AI Session Time Blocks",
+    Task("ai_session_time_blocks", "AI Session Time Blocks",
          ("transcripts", "google_calendar"),
          3, 45, "AI Session Time Blocks run complete"),
     Task("daily_commits", "Daily commits", ("git",),

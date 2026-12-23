@@ -43,7 +43,7 @@ model call is what most tasks need, not what makes it a ScribeJay task.
 | Task | Schedule | launchd label |
 |---|---|---|
 | `scribejay/ai_chat_learnings.py` | Daily 3:30 AM | `local.scribejay.aichatlearnings` |
-| `scribejay/claude_time_blocks.py` | Daily 3:45 AM | `local.scribejay.claudetimeblocks` |
+| `scribejay/ai_session_time_blocks.py` | Daily 3:45 AM | `local.scribejay.aisessiontimeblocks` |
 | `scribejay/daily_commits.py` | Daily 3:55 AM | `local.scribejay.dailycommits` |
 | `scribejay/daily_youtube_learnings.py` | Daily 4:05 AM | `local.scribejay.dailyyoutubelearnings` |
 | `scribejay/daily_chrome_learnings.py` | Daily 4:15 AM | `local.scribejay.dailychromelearnings` |
@@ -53,16 +53,17 @@ model call is what most tasks need, not what makes it a ScribeJay task.
 
 Plus two helpers: `scribejay/journal.py` (the video-list section and the
 "is this draft substantive?" check) and `scribejay/sources/transcripts.py`
-(Claude Code and Codex Desktop session readers, shared by `ai_chat_learnings`
-and `claude_time_blocks`, plus the Antigravity and Gemini drop-folder readers
-that only `ai_chat_learnings` uses).
+(Claude Code, Codex Desktop and Antigravity session readers, shared by
+`ai_chat_learnings` and `ai_session_time_blocks`, plus the Gemini drop-folder
+reader that only `ai_chat_learnings` uses).
 
 **The module basenames did not change during the split, on purpose.** A
 dashboard reading a task's run history off its log file derives the task's key
 from the log basename, not the launchd label — keeping `strava_download.log`
 et al. identical is what preserves a task's full run history through a move.
 The same rule survived packaging: the log *directory* moved to
-`~/.scribejay/logs`, and not one basename did. `scribejay doctor` reads those
+`~/.scribejay/logs`, and not one basename did. (One did later, by choice: see [the old
+name](ai-session-time-blocks.md#the-old-name).) `scribejay doctor` reads those
 same basenames for its "last completed" line.
 
 **The eight plists are generated, not committed.** `scribejay/cli/schedule.py`
@@ -122,7 +123,7 @@ Gemini and OpenRouter are both selectable with no code change; see
 ## Running one by hand
 
 ```bash
-.venv/bin/python -m scribejay.claude_time_blocks --dry-run
+.venv/bin/python -m scribejay.ai_session_time_blocks --dry-run
 ```
 
 ```bash

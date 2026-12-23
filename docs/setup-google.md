@@ -15,7 +15,7 @@ account at all. This page buys you four more things:
 
 | What it unlocks | Which job |
 |---|---|
-| Working sessions logged as calendar events | `claude_time_blocks` |
+| Working sessions logged as calendar events | `ai_session_time_blocks` |
 | Yesterday's events colour-coded | `calendar_colorizer` |
 | Strava rides logged onto the calendar | `strava_download` |
 | Yesterday's mail headers (sent and arrived), and your YouTube Likes since the last finished day | `daily_correspondence`, `daily_youtube_learnings` |

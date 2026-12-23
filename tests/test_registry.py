@@ -178,7 +178,7 @@ def test_enabled_tasks_tracks_the_toggles(monkeypatch):
     _disable(monkeypatch, "transcripts")
     keys = [t.key for t in registry.enabled_tasks()]
     assert "ai_chat_learnings" not in keys
-    assert "claude_time_blocks" not in keys
+    assert "ai_session_time_blocks" not in keys
     assert "daily_commits" in keys
 
 

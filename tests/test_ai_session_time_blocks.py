@@ -1,4 +1,4 @@
-"""Tests for scribejay/claude_time_blocks.py — the unified timeline, the entry
+"""Tests for scribejay/ai_session_time_blocks.py — the unified timeline, the entry
 text Python owns, and the calendar write's idempotency key. The model call, the
 model pre-load, the calendar write and the push are all monkeypatched; nothing
 touches the network.
@@ -16,9 +16,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from scribejay.sources import transcripts as ct
-from scribejay import claude_time_blocks as ctb
+from scribejay import ai_session_time_blocks as ctb
 
-_LOGGER = logging.getLogger("test_claude_time_blocks")
+_LOGGER = logging.getLogger("test_ai_session_time_blocks")
 
 TZ = timezone(timedelta(hours=-4))
 DAY = datetime(2026, 8, 5, tzinfo=TZ).date()
@@ -28,6 +28,7 @@ DAY = datetime(2026, 8, 5, tzinfo=TZ).date()
 def _pin_timezone(monkeypatch):
     monkeypatch.setenv("TIMEZONE", "America/New_York")
     monkeypatch.setattr(ctb, "fetch_codex_session_activity", lambda *a, **k: [])
+    monkeypatch.setattr(ctb, "fetch_antigravity_session_activity", lambda *a, **k: [])
 
 
 def _at(hour, minute=0, project="Wren", session="s1", text="User: do the thing",
@@ -130,7 +131,8 @@ def test_description_lists_each_session_with_its_own_span():
     assert "Claude · Wren · add-the-digest — 9:00 to 9:25 AM" in description
     assert "Claude · WeighAnchor · add-the-digest — 9:10 to 9:10 AM" in description
     assert description.endswith(
-        "Logged by ScribeJay from local Claude Code and Codex Desktop session logs."
+        "Logged by ScribeJay from local Claude Code, Codex Desktop and Antigravity "
+        "session logs."
     )
 
 
@@ -292,6 +294,24 @@ def test_run_merges_interleaved_source_fetches_before_segmenting(monkeypatch):
     assert "Codex · Wren" in logged[0]["description"]
 
 
+def test_antigravity_only_day_logs_a_block_with_a_safe_title(monkeypatch):
+    monkeypatch.setattr(ctb, "fetch_session_activity", lambda *a: [])
+    title = "Fix <a href=x>login</a>"
+    monkeypatch.setattr(ctb, "fetch_antigravity_session_activity", lambda *a, **k: [
+        _raw_at(9, 0, slug=title), _raw_at(9, 15, slug=title),
+    ])
+    monkeypatch.setattr(ctb, "complete_text", lambda **k: "fixed the login")
+    logged = []
+    monkeypatch.setattr(ctb, "log_calendar_event",
+                        lambda **k: (logged.append(k) or {"event_id": "e"}))
+
+    ctb._run_for_day(None, None, DAY, 20, 10, 6000, None, lambda: None, False, _LOGGER)
+
+    assert len(logged) == 1
+    assert "Antigravity · Wren · Fix" in logged[0]["description"]
+    assert "<a" not in logged[0]["description"]
+
+
 # --------------------------------------------------------------------------- #
 # end to end, from real-shaped session logs
 # --------------------------------------------------------------------------- #
@@ -323,7 +343,7 @@ def test_main_logs_one_event_per_block(monkeypatch):
     logged = []
     monkeypatch.setattr(ctb, "log_calendar_event",
                         lambda **k: (logged.append(k) or {"event_id": "e"}))
-    monkeypatch.setattr("sys.argv", ["claude_time_blocks", "--date", "2026-08-05"])
+    monkeypatch.setattr("sys.argv", ["ai_session_time_blocks", "--date", "2026-08-05"])
 
     assert ctb.main() == 0
 
@@ -334,8 +354,8 @@ def test_main_logs_one_event_per_block(monkeypatch):
 
 
 @pytest.mark.parametrize("argv, log", [
-    (["claude_time_blocks", "--dry-run"], "claude_time_blocks_dryrun"),
-    (["claude_time_blocks"], "claude_time_blocks"),
+    (["ai_session_time_blocks", "--dry-run"], "ai_session_time_blocks_dryrun"),
+    (["ai_session_time_blocks"], "ai_session_time_blocks"),
 ])
 def test_a_dry_run_uses_its_own_log_so_doctor_is_not_fooled(monkeypatch, argv, log):
     names = []

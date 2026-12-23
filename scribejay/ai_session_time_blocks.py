@@ -2,8 +2,8 @@
 Non-interactive — run by launchd every morning, covering the day that just ended.
 
 The point is a calendar that records how the day actually went without anyone
-remembering to fill it in. Claude Code and Codex Desktop both timestamp their local
-session logs, so the hours are on disk; this task only has to decide where one
+remembering to fill it in. Claude Code, Codex Desktop and Google Antigravity all
+timestamp their local session logs, so the hours are on disk; this task only has to decide where one
 stretch of work ends and the next begins.
 
 It pools EVERY session's events for the day and splits that single timeline on idle
@@ -20,10 +20,10 @@ Companion to scribejay/ai_chat_learnings.py, not part of it: the learnings revie
 worth having whether or not you track time.
 
 Usage:
-    python -m scribejay.claude_time_blocks                    # yesterday
-    python -m scribejay.claude_time_blocks --dry-run          # show the AI session blocks, write nothing
-    python -m scribejay.claude_time_blocks --date 2026-08-05  # one specific day
-    python -m scribejay.claude_time_blocks --backfill 7       # each of the last 7 days
+    python -m scribejay.ai_session_time_blocks                    # yesterday
+    python -m scribejay.ai_session_time_blocks --dry-run          # show the AI session blocks, write nothing
+    python -m scribejay.ai_session_time_blocks --date 2026-08-05  # one specific day
+    python -m scribejay.ai_session_time_blocks --backfill 7       # each of the last 7 days
 """
 
 import argparse
@@ -37,9 +37,11 @@ from scribejay.core import config, registry
 from scribejay.core.dates import days_to_run
 from scribejay.core.logs import notify_failure, setup_logger
 from scribejay.core.model import backend as scribejay_backend, complete_text, log_backend, warm_model
+from scribejay.core.text import safe_label
 from scribejay.sinks.calendar import SESSION_BLOCK_SOURCE_PREFIX, log_calendar_event
 from scribejay.sources.transcripts import (
     _compact,
+    fetch_antigravity_session_activity,
     fetch_codex_session_activity,
     fetch_session_activity,
 )
@@ -94,7 +96,7 @@ def _round_up(ts: datetime) -> datetime:
 
 def segment(events: list[dict], gap_minutes: int = DEFAULT_GAP_MINUTES,
             min_minutes: int = DEFAULT_MIN_MINUTES) -> list[dict]:
-    """Split one day's pooled Claude/Codex activity events into
+    """Split one day's pooled Claude/Codex/Antigravity activity events into
     non-overlapping blocks of working time, as [{"start", "end", "events"}].
 
     A gap longer than `gap_minutes` between consecutive events ends a block —
@@ -155,10 +157,12 @@ def block_description(block: dict) -> str:
     for span in sorted(spans.values(), key=lambda s: s["first"]):
         label = f"{span['agent']} · {span['project']}"
         if span["slug"]:
-            label += f" · {span['slug']}"
+            # Antigravity's is a title a model wrote from the chat.
+            label += f" · {safe_label(span['slug'])}"
         lines.append(f"{label} — {span['first']:%-I:%M} to {span['last']:%-I:%M %p}")
     lines.append("")
-    lines.append("Logged by ScribeJay from local Claude Code and Codex Desktop session logs.")
+    lines.append("Logged by ScribeJay from local Claude Code, Codex Desktop and Antigravity "
+                 "session logs.")
     return "\n".join(lines)
 
 
@@ -218,10 +222,13 @@ def _run_for_day(start, end, day, gap, min_minutes, max_chars, backend,
                      for event in fetch_session_activity(start, end)]
     codex_events = [dict(event, agent="Codex")
                     for event in fetch_codex_session_activity(start, end, logger=logger)]
-    events = claude_events + codex_events
+    antigravity_events = [dict(event, agent="Antigravity")
+                          for event in fetch_antigravity_session_activity(start, end, logger=logger)]
+    events = claude_events + codex_events + antigravity_events
     blocks = segment(events, gap, min_minutes)
     logger.info(f"{len(claude_events)} Claude event(s) on {day}")
     logger.info(f"{len(codex_events)} Codex event(s) on {day}")
+    logger.info(f"{len(antigravity_events)} Antigravity event(s) on {day}")
     logger.info(f"{len(events)} combined event(s) -> {len(blocks)} block(s), "
                 f"{_hours(blocks):.1f}h")
     if not blocks:
@@ -244,9 +251,9 @@ def _run_for_day(start, end, day, gap, min_minutes, max_chars, backend,
     if not dry_run and len(logged) < len(blocks):
         # Only yesterday is ever run, so a missed block is lost unless someone
         # hears about it — a revoked token read as green on 2026-12-18.
-        notify_failure("claude_time_blocks",
+        notify_failure("ai_session_time_blocks",
                        f"{len(blocks) - len(logged)} of {len(blocks)} blocks for {day} "
-                       "failed to log — see the claude_time_blocks.log log", logger)
+                       "failed to log — see the ai_session_time_blocks.log log", logger)
     return logged
 
 
@@ -260,21 +267,21 @@ def main() -> int:
     args = parser.parse_args()
 
     # A dry run gets its own log, like the Chrome and YouTube tasks: doctor and
-    # a sibling repo read logs/claude_time_blocks.log for the run boundary
+    # a sibling repo read logs/ai_session_time_blocks.log for the run boundary
     # lines, and a hand-run preview must not look like a scheduled run.
-    logger = setup_logger("claude_time_blocks_dryrun" if args.dry_run
-                          else "claude_time_blocks")
+    logger = setup_logger("ai_session_time_blocks_dryrun" if args.dry_run
+                          else "ai_session_time_blocks")
     logger.info("Starting AI Session Time Blocks run")
 
-    if registry.skip_if_disabled("claude_time_blocks", logger):
+    if registry.skip_if_disabled("ai_session_time_blocks", logger):
         return 0
 
     try:
         gap = int(config.getenv("SCRIBEJAY_SESSION_BLOCK_GAP_MINUTES", DEFAULT_GAP_MINUTES))
         min_minutes = int(config.getenv("SCRIBEJAY_SESSION_BLOCK_MIN_MINUTES", DEFAULT_MIN_MINUTES))
         max_chars = int(config.getenv("SCRIBEJAY_SESSION_BLOCK_MAX_CHARS", DEFAULT_MAX_CHARS))
-        backend = scribejay_backend("claude_time_blocks")
-        log_backend(logger, "claude_time_blocks", backend)
+        backend = scribejay_backend("ai_session_time_blocks")
+        log_backend(logger, "ai_session_time_blocks", backend)
 
         # Loaded lazily and once: a quiet day shouldn't pay for a ~17GB model load,
         # and a backfill shouldn't pay for it per day.
@@ -297,7 +304,7 @@ def main() -> int:
         return 0
     except Exception as e:
         logger.exception(f"AI Session Time Blocks run failed: {e}")
-        notify_failure("claude_time_blocks", e, logger)
+        notify_failure("ai_session_time_blocks", e, logger)
         return 1
 
 

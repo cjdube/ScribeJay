@@ -69,7 +69,7 @@ and tasks need the same answer, so none of them roll their own.
 
 Callers include `scribejay/sources/chrome.py`, `scribejay/sources/youtube.py`,
 `scribejay/sources/gmail.py`, `scribejay/sources/strava.py`,
-`scribejay/calendar_colorizer.py` and `scribejay/claude_time_blocks.py`.
+`scribejay/calendar_colorizer.py` and `scribejay/ai_session_time_blocks.py`.
 
 Gmail is a variation on the same rule rather than an exception to it:
 `daily_correspondence` sends its window as **epoch seconds**, because Gmail's
@@ -100,7 +100,7 @@ _item("EVENING", "2026-07-14T01:20:00Z")  # 9:20pm Jul 13 local
 
 Suites already doing this: `tests/test_youtube.py`, `tests/test_chrome.py`,
 `tests/test_dates.py`, `tests/test_clickup.py`, `tests/test_calendar_write.py`,
-`tests/test_claude_time_blocks.py`, `tests/test_strava.py`.
+`tests/test_ai_session_time_blocks.py`, `tests/test_strava.py`.
 
 **Pin a zone the host does not have.** The Strava fix was first written with a
 test pinned to `America/New_York`, on a Mac set to `America/New_York` — so the

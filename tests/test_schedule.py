@@ -23,10 +23,10 @@ from scribejay.core import features, registry
 # The labels the eight committed plists carried, verbatim. Pinned as literals
 # rather than recomputed from the same helper the code uses, because the point
 # is that they have not changed — a test that derived them would agree with any
-# renaming the code did.
+# renaming the code did. ai_session_time_blocks was renamed on purpose later.
 COMMITTED_LABELS = {
     "ai_chat_learnings": "local.scribejay.aichatlearnings",
-    "claude_time_blocks": "local.scribejay.claudetimeblocks",
+    "ai_session_time_blocks": "local.scribejay.aisessiontimeblocks",
     "daily_commits": "local.scribejay.dailycommits",
     "daily_youtube_learnings": "local.scribejay.dailyyoutubelearnings",
     "daily_chrome_learnings": "local.scribejay.dailychromelearnings",

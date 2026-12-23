@@ -575,6 +575,36 @@ def test_fetch_antigravity_sessions_skips_stale_file():
     assert ct.fetch_antigravity_sessions(START, END) == []
 
 
+def test_antigravity_activity_times_tool_work_but_exposes_only_visible_text():
+    _write_antigravity([
+        _ag_user("Review the app", 9),
+        _ag("GENERIC", 10, "tool output"),
+        _ag("PLANNER_RESPONSE", 11, None, thinking="hidden thought"),
+        _ag("PLANNER_RESPONSE", 12, "Found two bugs"),
+        _ag_user("tomorrow", 9, day=2),
+    ])
+    _write_antigravity_index([("c1", "App Review", '["file:///Users/x/My%20App"]')])
+
+    events = ct.fetch_antigravity_session_activity(START, END)
+
+    assert [(e["ts"].hour, e["text"]) for e in events] == [
+        (9, "User: Review the app"), (10, None), (11, None),
+        (12, "Assistant: Found two bugs"),
+    ]
+    assert {(e["project"], e["slug"], e["session"]) for e in events} == {
+        ("My App", "App Review", "c1")}
+
+
+def test_antigravity_activity_skips_helpers_and_warns_on_undated_records(caplog):
+    _write_antigravity([_ag("SYSTEM_MESSAGE", 9, "You are auditing"),
+                        _ag("PLANNER_RESPONSE", 9, "done")], name="helper")
+    _write_antigravity([_ag_user("hi", 9), {"type": "GENERIC", "content": "x"}])
+    with caplog.at_level(logging.WARNING):
+        events = ct.fetch_antigravity_session_activity(START, END, logger=logging.getLogger("ag"))
+    assert [(e["session"], e["project"]) for e in events] == [("c1", "unknown")]
+    assert "1 Antigravity record(s) with no readable time" in caplog.text
+
+
 def test_fetch_antigravity_sessions_warns_on_private_format_drift(caplog):
     log = logging.getLogger("ag")
     _write_antigravity([_ag("HUMAN_TURN", 9, "hi")], name="renamed")
