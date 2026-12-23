@@ -16,7 +16,7 @@ suite-wide rather than per-test — a missed convention has to stay harmless:
   Gmail send on a failure path every task's tests exercise on purpose.
   Both egress channels are stubbed suite-wide.
 - `ai_chat_learnings` has its own dedup store (STATE_PATH) and reads real
-  `~/.claude` / `~/.codex` / Gemini-drop-folder paths off disk.
+  `~/.claude` / `~/.codex` / `~/.gemini` / Gemini-drop-folder paths off disk.
 - `correspondence.py` keeps a thread store under `~/.scribejay`, carrying who
   he has ever written to and when. A test that reached it would poison the
   continuity notes on his real pages — "first contact" is a claim about that
@@ -263,13 +263,15 @@ def _isolate_youtube_learnings_store(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def _isolate_ai_chat_learnings(tmp_path, monkeypatch):
     # Redirect the Gemini-dedup store to tmp, and point all chat sources away
-    # from the user's real data: no test may read ~/.claude or ~/.codex session
+    # from the user's real data: no test may read ~/.claude, ~/.codex or ~/.gemini session
     # transcripts or the real Gemini drop folder, and none may write the
     # production state store.
     monkeypatch.setattr(_ai_chat_learnings, "STATE_PATH",
                         tmp_path / "ai_chat_learnings_state.json")
     monkeypatch.setattr(_chat_transcripts, "CLAUDE_PROJECTS_DIR", tmp_path / "claude_projects")
     monkeypatch.setattr(_chat_transcripts, "CODEX_SESSIONS_DIR", tmp_path / "codex_sessions")
+    monkeypatch.setattr(_chat_transcripts, "ANTIGRAVITY_DIRS",
+                        (tmp_path / "antigravity", tmp_path / "antigravity-ide"))
     # The constants above are fixed at import. claude_projects_dir() and
     # codex_sessions_dir() re-read these settings on every call, and
     # features.configured("transcripts") calls them, so redirect those too.

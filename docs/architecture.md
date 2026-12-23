@@ -53,8 +53,9 @@ model call is what most tasks need, not what makes it a ScribeJay task.
 
 Plus two helpers: `scribejay/journal.py` (the video-list section and the
 "is this draft substantive?" check) and `scribejay/sources/transcripts.py`
-(Claude Code and Codex Desktop session readers plus the Gemini drop-folder
-reader, both shared by `ai_chat_learnings` and `claude_time_blocks`).
+(Claude Code and Codex Desktop session readers, shared by `ai_chat_learnings`
+and `claude_time_blocks`, plus the Antigravity and Gemini drop-folder readers
+that only `ai_chat_learnings` uses).
 
 **The module basenames did not change during the split, on purpose.** A
 dashboard reading a task's run history off its log file derives the task's key

@@ -1,10 +1,11 @@
 """Tests for scribejay/sources/transcripts.py — parsing Claude Code and Codex
-Desktop session logs plus the Gemini drop folder. All sources are redirected to
+Desktop session logs, Antigravity conversations and the Gemini drop folder. All sources are redirected to
 tmp_path by conftest, so these never touch real transcripts or the user's vault."""
 
 import json
 import logging
 import os
+import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -490,3 +491,99 @@ def test_a_gemini_drop_file_is_redacted_too(tmp_path, monkeypatch):
     (tmp_path / "chat.md").write_text(f"my token {FAKE_SECRETS['github']}")
     [chat] = ct.fetch_gemini_chats({})
     assert FAKE_SECRETS["github"] not in chat["text"]
+
+
+def _ag(kind, hour, content=None, day=1, **extra):
+    return {"type": kind, "created_at": _ts(day, hour), "content": content, **extra}
+
+
+def _ag_user(text, hour, day=1):
+    return _ag("USER_INPUT", hour, f"<USER_REQUEST>\n{text}\n</USER_REQUEST>\n"
+               "<ADDITIONAL_METADATA>\nlocal time\n</ADDITIONAL_METADATA>", day)
+
+
+def _write_antigravity(records, name="c1", filename="transcript_full.jsonl",
+                       root=0, mtime=None):
+    logs = ct.ANTIGRAVITY_DIRS[root] / "brain" / name / ".system_generated" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    path = logs / filename
+    path.write_text("\n".join(json.dumps(r) for r in records))
+    stamp = END.timestamp() if mtime is None else mtime
+    os.utime(path, (stamp, stamp))
+
+
+def _write_antigravity_index(rows):
+    with sqlite3.connect(ct.ANTIGRAVITY_DIRS[0] / "conversation_summaries.db") as conn:
+        conn.execute("CREATE TABLE conversation_summaries "
+                     "(conversation_id text, title text, workspace_uris text)")
+        conn.executemany("INSERT INTO conversation_summaries VALUES (?, ?, ?)", rows)
+    conn.close()
+
+
+def test_fetch_antigravity_sessions_keeps_visible_text_and_names_the_project():
+    _write_antigravity([
+        _ag_user("yesterday's question", 10, day=2),
+        _ag_user("Review the app", 9),
+        _ag("PLANNER_RESPONSE", 9, None, thinking="hidden thought"),
+        _ag("RUN_COMMAND", 9, "tool output"),
+        _ag("SYSTEM_MESSAGE", 9, "system notice"),
+        _ag("PLANNER_RESPONSE", 10, "Found two bugs"),
+    ])
+    _write_antigravity_index([("c1", "App Review", '["file:///Users/x/My%20App"]')])
+
+    [session] = ct.fetch_antigravity_sessions(START, END)
+    assert session == {
+        "project": "My App", "slug": "App Review",
+        "started_at": datetime(2024, 6, 1, 9, tzinfo=timezone.utc),
+        "text": "User: Review the app\n\nAssistant: Found two bugs",
+    }
+
+
+def test_fetch_antigravity_sessions_skips_helper_agents_quietly(caplog):
+    _write_antigravity([_ag("SYSTEM_MESSAGE", 9, "You are auditing"),
+                        _ag("PLANNER_RESPONSE", 9, "Audit complete")])
+    with caplog.at_level(logging.WARNING):
+        assert ct.fetch_antigravity_sessions(START, END, logger=logging.getLogger("ag")) == []
+    assert not caplog.records
+
+
+def test_fetch_antigravity_sessions_uses_the_callers_local_day():
+    # 01:30 UTC on June 2 is still the evening of June 1 at UTC-4.
+    tz = timezone(timedelta(hours=-4))
+    _write_antigravity([_ag_user("evening chat", 1, day=2),
+                        _ag("PLANNER_RESPONSE", 1, "ok", day=2)],
+                       mtime=END.timestamp() + 7200)
+    [session] = ct.fetch_antigravity_sessions(
+        datetime(2024, 6, 1, tzinfo=tz), datetime(2024, 6, 1, 23, 59, 59, tzinfo=tz))
+    assert session["started_at"].hour == 21
+
+
+def test_fetch_antigravity_sessions_prefers_the_full_log_and_reads_the_ide_one():
+    chat = [_ag_user("hi", 11), _ag("PLANNER_RESPONSE", 11, "the whole answer")]
+    _write_antigravity(chat)
+    _write_antigravity([_ag_user("hi", 11), _ag("PLANNER_RESPONSE", 11, "cut")],
+                       filename="transcript.jsonl")
+    _write_antigravity([_ag_user("ide", 8), _ag("PLANNER_RESPONSE", 8, "yes")],
+                       name="c2", filename="transcript.jsonl", root=1)
+    first, second = ct.fetch_antigravity_sessions(START, END)
+    assert first["text"] == "User: ide\n\nAssistant: yes"
+    assert second["text"].endswith("the whole answer")
+
+
+def test_fetch_antigravity_sessions_skips_stale_file():
+    _write_antigravity([_ag_user("hi", 9)], mtime=START.timestamp() - 1)
+    assert ct.fetch_antigravity_sessions(START, END) == []
+
+
+def test_fetch_antigravity_sessions_warns_on_private_format_drift(caplog):
+    log = logging.getLogger("ag")
+    _write_antigravity([_ag("HUMAN_TURN", 9, "hi")], name="renamed")
+    _write_antigravity([_ag("USER_INPUT", 9, "no tags")], name="untagged")
+    _write_antigravity([_ag_user("hi", 9), _ag("ANSWER", 9, "yes")], name="noreply")
+    (ct.ANTIGRAVITY_DIRS[0] / "conversation_summaries.db").write_text("not a database")
+    with caplog.at_level(logging.WARNING):
+        [session] = ct.fetch_antigravity_sessions(START, END, logger=log)
+    assert (session["project"], session["slug"]) == ("unknown", "")
+    for expected in ("no user message", "unknown format", "no readable replies",
+                     "project names are unreadable"):
+        assert expected in caplog.text

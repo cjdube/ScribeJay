@@ -39,7 +39,7 @@ FEATURES = (
     "core",         # always on: timezone, logs, model routing, output location
     "google",       # Google OAuth: calendar, gmail, youtube
     "chrome",
-    "transcripts",  # Claude Code / Codex / Gemini chat sessions
+    "transcripts",  # Claude Code / Codex / Antigravity / Gemini chat sessions
     "git",
     "strava",
     "clickup",
@@ -384,8 +384,9 @@ SETTINGS: tuple[Setting, ...] = (
         key="SCRIBEJAY_GEMINI_CHATS_DIR", section="transcripts", name="gemini_chats_dir",
         type="path", feature="transcripts",
         label="Gemini chat drop folder",
-        help="Gemini has no local transcript store, so exported chats are "
-             "read from a folder you drop them into.",
+        help="The Gemini website keeps no chats on this Mac, so exported "
+             "chats are read from a folder you drop them into. Antigravity "
+             "chats are found without this.",
         default=str(_HOME / "ScribeJay" / "gemini_inbox"),
     ),
     # Deliberately not type="path": this value is a path *pattern* that gets
@@ -515,7 +516,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         key="SCRIBEJAY_FEATURE_TRANSCRIPTS", section="features", name="transcripts",
         type="bool", feature="transcripts", default=None,
-        label="Read Claude Code, Codex and Gemini chat sessions",
+        label="Read Claude Code, Codex, Antigravity and Gemini chat sessions",
         help="Leave unanswered to let ScribeJay decide from whether this is "
              "set up. Answer to override that guess in either direction.",
     ),

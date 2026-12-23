@@ -65,7 +65,7 @@ FEATURES: tuple[Feature, ...] = (
     Feature("chrome", "Chrome browsing history", "chrome", TIER_NONE,
             "Chrome is not installed, or its history database is missing"),
     Feature("transcripts", "AI chat sessions", "transcripts", TIER_NONE,
-            "no Claude Code, Codex, or Gemini transcripts found on this Mac"),
+            "no Claude Code, Codex, Antigravity or Gemini transcripts found on this Mac"),
     Feature("git", "Commits", "git", TIER_NONE,
             "the projects folder does not exist — set it in settings"),
     Feature("google_calendar", "Google Calendar", "google", TIER_GOOGLE,
@@ -140,10 +140,11 @@ def configured(name: str) -> bool:
 
     if name == "transcripts":
         from scribejay.sources.transcripts import (
-            claude_projects_dir, codex_sessions_dir, gemini_dir)
+            ANTIGRAVITY_DIRS, claude_projects_dir, codex_sessions_dir, gemini_dir)
 
         return any(d.exists() for d in
-                   (claude_projects_dir(), codex_sessions_dir(), gemini_dir()))
+                   (claude_projects_dir(), codex_sessions_dir(), gemini_dir(),
+                    *ANTIGRAVITY_DIRS))
 
     if name == "git":
         return _path_setting_exists("PROJECTS_DIR")

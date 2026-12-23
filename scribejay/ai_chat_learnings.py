@@ -2,15 +2,15 @@
 (one file per day). Non-interactive — run by launchd every morning, covering the
 prior day's AI-agent chats.
 
-For each Claude Code or top-level Codex Desktop session that was new or revisited
+For each Claude Code, top-level Codex Desktop or Antigravity session that was new or revisited
 yesterday (and each new file in the Gemini drop folder), the local model writes
 a brief Accomplished / Learned summary — not the back-and-forth, just what got
 done and what was learned. Python owns the day math, section headers, and file
 assembly; the model only writes the bullets. A day with no chats writes nothing
 (keeps the vault clean).
 
-The sources are what lands on disk: Claude Code and Codex Desktop's local session
-logs, and a folder the user drops Gemini exports into (see
+The sources are what lands on disk: the local session logs of Claude Code, Codex
+Desktop and Google Antigravity, and a folder the user drops Gemini exports into (see
 scribejay/sources/transcripts.py).
 
 Usage:
@@ -33,6 +33,7 @@ from scribejay.core.text import safe_label
 from scribejay.sinks.vault import persist_or_email
 from scribejay.sources.transcripts import (
     DEFAULT_MAX_CHARS,
+    fetch_antigravity_sessions,
     fetch_claude_sessions,
     fetch_codex_sessions,
     fetch_gemini_chats,
@@ -169,7 +170,7 @@ def _mark_processed(newly_processed: dict) -> None:
     vault write fails but the email gets through, the content reached the user
     — but the page was never written, and a watermark set here would stop a
     later run from rebuilding it. Fixing the folder and re-running would then
-    produce a page with the Claude and Codex sections and a silent hole where
+    produce a page with the session-log sections and a silent hole where
     the Gemini ones were.
     """
     if not newly_processed:
@@ -187,11 +188,14 @@ def _run_for_day(start, end, day, include_gemini, backend, max_chars, logger) ->
     the normal "yesterday" run)."""
     claude = fetch_claude_sessions(start, end, max_chars, logger=logger)
     codex = fetch_codex_sessions(start, end, max_chars, logger=logger)
+    antigravity = fetch_antigravity_sessions(start, end, max_chars, logger=logger)
     logger.info(f"{len(claude)} Claude session(s) active on {day}")
     logger.info(f"{len(codex)} Codex session(s) active on {day}")
+    logger.info(f"{len(antigravity)} Antigravity session(s) active on {day}")
     sessions = sorted(
         [("Claude", session) for session in claude]
-        + [("Codex", session) for session in codex],
+        + [("Codex", session) for session in codex]
+        + [("Antigravity", session) for session in antigravity],
         key=lambda item: item[1]["started_at"],
     )
 
@@ -263,12 +267,12 @@ def _run_for_day(start, end, day, include_gemini, backend, max_chars, logger) ->
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", default=None,
-                        help="summarize a single day YYYY-MM-DD (Claude + Codex) — "
+                        help="summarize a single day YYYY-MM-DD (all but the Gemini folder) — "
                              "one process per day is the gentle way to backfill history. "
                              "Rewrites that day's page WITHOUT its Gemini sections")
     parser.add_argument("--backfill", type=int, default=0,
                         help="summarize each of the last N days as a separate run "
-                             "(Claude + Codex); default 0 = just yesterday")
+                             "(all but the Gemini folder); default 0 = just yesterday")
     args = parser.parse_args()
 
     logger = setup_logger("ai_chat_learnings")

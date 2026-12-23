@@ -78,6 +78,17 @@ def test_all_none_summaries_write_nothing(stubbed, monkeypatch):
     assert stubbed["persists"] == []  # nothing substantive → no file
 
 
+def test_an_antigravity_chat_gets_a_section_on_a_backfill_too(stubbed, monkeypatch):
+    monkeypatch.setattr(ai, "fetch_claude_sessions", lambda *a, **k: [_session(11)])
+    monkeypatch.setattr(ai, "fetch_antigravity_sessions",
+                        lambda *a, **k: [_session(8, slug="App Review")])
+    monkeypatch.setattr(sys, "argv", ["ai_chat_learnings", "--date", "2024-06-01"])
+    assert ai.main() == 0
+    content = stubbed["persists"][0]["content"]
+    section = "### Antigravity · MyApp · App Review · 8:14 AM"
+    assert content.index(section) < content.index("### Claude · MyApp")
+
+
 def test_gemini_chat_summarized_and_marked_processed(stubbed, monkeypatch):
     monkeypatch.setattr(ai, "fetch_claude_sessions", lambda *a, **k: [])
     monkeypatch.setattr(ai, "fetch_gemini_chats",

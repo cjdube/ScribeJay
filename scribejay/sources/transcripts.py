@@ -1,7 +1,7 @@
 """Read past AI-agent chat transcripts for the daily tasks that review them —
 ai_chat_learnings (what was accomplished) and AI Session Time Blocks (when it happened).
 
-Three sources, all local and ToS-clean (there is no API to fetch past chats from
+Four sources, all local and ToS-clean (there is no API to fetch past chats from
 these consumer products, so we use what lands on disk):
 
 - Claude Code writes every session to ~/.claude/projects/<slug>/<uuid>.jsonl as
@@ -14,8 +14,11 @@ these consumer products, so we use what lands on disk):
   commentary/final answers; time tracking keeps every timestamp while exposing
   text only for those visible turns. Imported agent history, onboarding,
   guardians, subagents, and injected context are excluded.
-- A Gemini "drop folder" (SCRIBEJAY_GEMINI_CHATS_DIR): Gemini has no local footprint,
-  so the user drops an exported .md/.txt/.json file per conversation and we pick up
+- Google Antigravity writes a JSONL transcript per conversation under
+  ~/.gemini/antigravity. We keep the user's requests and the visible replies, and
+  skip the helper agents a conversation starts on its own. Learnings only.
+- A Gemini "drop folder" (SCRIBEJAY_GEMINI_CHATS_DIR): gemini.google.com has no local
+  footprint, so the user drops an exported .md/.txt/.json file per conversation and we pick up
   anything not yet processed. Files are never modified or deleted.
 
 Everything here is deterministic Python — the model only turns the compacted text
@@ -25,8 +28,11 @@ into a summary (the small-local-model rule). Transcript text is untrusted input
 
 import json
 import re
+import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from scribejay.core import config
 from scribejay.core.text import redact_secrets
@@ -93,6 +99,12 @@ def codex_sessions_dir() -> Path:
 
 CODEX_SESSIONS_DIR = codex_sessions_dir()
 
+# The app, then the older IDE build. The app has no setting that moves these.
+ANTIGRAVITY_DIRS = (
+    Path.home() / ".gemini" / "antigravity",
+    Path.home() / ".gemini" / "antigravity-ide",
+)
+
 DEFAULT_GEMINI_DIR = str(Path.home() / "ScribeJay" / "gemini_inbox")
 
 # Bound the per-session text handed to the small local model. ~12k chars keeps a
@@ -111,6 +123,8 @@ _CODEX_INJECTED_PREFIXES = (
     "# AGENTS.md instructions",
 )
 _CODEX_ASSISTANT_PHASES = {"commentary", "final_answer"}
+
+_ANTIGRAVITY_REQUEST_RE = re.compile(r"<USER_REQUEST>(.*?)</USER_REQUEST>", re.DOTALL)
 
 
 def _parse_ts(raw):
@@ -500,6 +514,143 @@ def fetch_codex_session_activity(start: datetime, end: datetime, logger=None) ->
 
     out.sort(key=lambda event: event["ts"])
     return out
+
+
+def _antigravity_index(logger=None) -> dict:
+    """{conversation id: (project, title)} from Antigravity's own summary store.
+
+    The transcript itself names neither. Read-only, and purely decorative: any
+    failure costs the header its project name, never the chat."""
+    path = ANTIGRAVITY_DIRS[0] / "conversation_summaries.db"
+    if not path.exists():
+        return {}
+    # mode=ro sees the newest rows while the app is open, but cannot open a WAL
+    # database once the app has closed and removed its -shm file; immutable can.
+    for mode in ("mode=ro", "immutable=1"):
+        try:
+            with closing(sqlite3.connect(f"{path.as_uri()}?{mode}", uri=True)) as conn:
+                rows = conn.execute("SELECT conversation_id, workspace_uris, title "
+                                    "FROM conversation_summaries").fetchall()
+            break
+        except sqlite3.Error as e:
+            error = e
+    else:
+        if logger:
+            logger.warning(f"Antigravity project names are unreadable ({error}); "
+                           "its chats will show as unknown")
+        return {}
+
+    index = {}
+    for conversation, uris, title in rows:
+        try:
+            project = Path(unquote(urlparse(json.loads(uris)[0]).path)).name
+        except (ValueError, TypeError, LookupError, AttributeError):
+            project = ""  # a chat started outside any project has no uris
+        index[conversation] = (project, title or "")
+    return index
+
+
+def _antigravity_files(start: datetime) -> list[Path]:
+    """One log per conversation, skipping any last written before the window.
+
+    transcript.jsonl cuts each message at about 4,000 characters, so the full
+    log wins; the older IDE build only wrote the short one."""
+    paths = []
+    for root in ANTIGRAVITY_DIRS:
+        for logs in sorted(root.glob("brain/*/.system_generated/logs")):
+            full = logs / "transcript_full.jsonl"
+            path = full if full.exists() else logs / "transcript.jsonl"
+            try:
+                if path.stat().st_mtime >= start.timestamp():
+                    paths.append(path)
+            except OSError:
+                continue
+    return paths
+
+
+def _read_antigravity_day(path: Path, start: datetime, end: datetime,
+                          max_chars: int, logger=None) -> dict | None:
+    """One Antigravity conversation's visible text for the local day."""
+    try:
+        lines = path.read_text(errors="replace").splitlines()
+    except OSError:
+        return None
+    records = []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(record, dict):
+            records.append(record)
+    if not records:
+        return None
+
+    # A helper agent is opened by its parent's system message and never hears
+    # from the user. Its result is already in the parent's conversation.
+    if not any(record.get("type") == "USER_INPUT" for record in records):
+        if records[0].get("type") != "SYSTEM_MESSAGE" and logger:
+            logger.warning(f"Antigravity chat has no user message; skipping {path}")
+        return None
+
+    turns, first_ts, unreadable, replies = [], None, 0, 0
+    for record in records:
+        kind = record.get("type")
+        content = record.get("content")
+        # Every other type is tool output or a system notice. A reply with no
+        # content is a tool call.
+        if kind not in ("USER_INPUT", "PLANNER_RESPONSE") or not content:
+            continue
+        ts = _parse_ts(record.get("created_at"))
+        if ts is None:
+            unreadable += 1
+            continue
+        ts_local = ts.astimezone(start.tzinfo)
+        if not (start <= ts_local <= end):
+            continue
+        if kind == "USER_INPUT":
+            # The app appends its own metadata after the typed request.
+            request = _ANTIGRAVITY_REQUEST_RE.search(str(content))
+            if request is None:
+                unreadable += 1
+                continue
+            turn = f"User: {request.group(1).strip()}"
+        else:
+            replies += 1
+            turn = f"Assistant: {str(content).strip()}"
+        if first_ts is None:
+            first_ts = ts_local
+        turns.append(turn)
+
+    if logger and unreadable:
+        logger.warning(f"Ignored {unreadable} Antigravity message(s) in an unknown "
+                       f"format in {path}")
+    if logger and turns and not replies:
+        logger.warning(f"Antigravity chat has no readable replies in {path}")
+    if not turns:
+        return None
+    return {"started_at": first_ts, "text": _compact(turns, max_chars, logger)}
+
+
+def fetch_antigravity_sessions(start: datetime, end: datetime,
+                               max_chars: int = DEFAULT_MAX_CHARS, logger=None) -> list[dict]:
+    """Antigravity conversations the user took part in, active inside tz-aware
+    local bounds, in fetch_claude_sessions' shape.
+
+    The on-disk format is private and can change, so surprises log a warning
+    and degrade to a missing chat rather than failing the whole review."""
+    sessions = []
+    index = None
+    for path in _antigravity_files(start):
+        session = _read_antigravity_day(path, start, end, max_chars, logger)
+        if session:
+            if index is None:
+                index = _antigravity_index(logger)
+            project, title = index.get(path.parents[2].name, ("", ""))
+            sessions.append({"project": project or "unknown", "slug": title, **session})
+
+    sessions.sort(key=lambda s: s["started_at"])
+    return sessions
 
 
 def _session_files(start: datetime) -> list[Path]:

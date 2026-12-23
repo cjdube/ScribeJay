@@ -45,7 +45,7 @@ See [docs/cli.md](docs/cli.md) for every command.
 
 | Job | Schedule | Writes | Needs |
 |---|---|---|---|
-| `ai_chat_learnings` | 3:30 AM | Yesterday's Claude Code / Codex / Gemini chats, summarized to a page | nothing |
+| `ai_chat_learnings` | 3:30 AM | Yesterday's Claude Code / Codex / Antigravity / Gemini chats, summarized to a page | nothing |
 | `claude_time_blocks` | 3:45 AM | Claude Code / Codex working sessions, as calendar events | Google |
 | `daily_commits` | 3:55 AM | Yesterday's git commits across your projects, to a page | nothing |
 | `daily_youtube_learnings` | 4:05 AM | YouTube Likes since the last finished day (up to 14 days, catches up), summarized to a page | Google |
@@ -223,7 +223,7 @@ python3 -m venv .venv
 One page per job, for when a page reads wrong and you want to know why:
 
 - [docs/ai-chat-learnings.md](docs/ai-chat-learnings.md) — reading Claude Code,
-  Codex and Gemini chats off the disk
+  Codex, Antigravity and Gemini chats off the disk
 - [docs/ai-session-time-blocks.md](docs/ai-session-time-blocks.md) — turning
   those same session logs into calendar blocks
 - [docs/daily-commits.md](docs/daily-commits.md) — git commits and closed

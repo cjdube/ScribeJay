@@ -151,13 +151,14 @@ def test_the_pinned_projects_dir_holds_no_repositories():
 
 
 def test_chat_transcript_sources_are_redirected_away_from_real_history():
-    # ~/.claude and ~/.codex hold the user's actual session transcripts.
+    # ~/.claude, ~/.codex and ~/.gemini hold the user's actual session transcripts.
     assert transcripts.CLAUDE_PROJECTS_DIR != transcripts.claude_projects_dir()
     assert transcripts.CODEX_SESSIONS_DIR != transcripts.codex_sessions_dir()
     # The functions re-read their settings on every call, and
     # features.configured("transcripts") calls them: they must not reach home.
     home = Path.home().resolve()
-    for d in (transcripts.claude_projects_dir(), transcripts.codex_sessions_dir()):
+    for d in (transcripts.claude_projects_dir(), transcripts.codex_sessions_dir(),
+              *transcripts.ANTIGRAVITY_DIRS):
         assert home not in d.resolve().parents, f"{d} is the real chat history"
 
 

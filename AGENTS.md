@@ -8,7 +8,7 @@ ScribeJay is a local-first journaling agent: it keeps the record of what
 actually happened — Strava activities logged onto the calendar, yesterday's
 events colour-coded after the fact, Claude/Codex working time turned into AI
 Session Time Blocks, and a daily page in the journal folder built from Chrome
-history, YouTube Likes, Claude/Codex/Gemini chats and the day's commits. That
+history, YouTube Likes, Claude/Codex/Antigravity/Gemini chats and the day's commits. That
 folder is a plain directory or an Obsidian vault, whichever the user points at.
 Nothing ships to a cloud model at runtime **by default** — an opt-in cloud
 backend (Gemini, or OpenRouter for anything behind one key) is selectable
