@@ -166,11 +166,11 @@ today is never also quiet — it is today's news.
 
 **People are keyed on address, not on display name.** The same person arrives
 named on one message and bare on the next — Diego was on one real thread as both
-`Diego M. Oppenheimer` and `diego@meetup.example`, and a set of strings listed
+`Diego O.` and `diego@meetup.example`, and a set of strings listed
 him twice. A real name beats a bare address whichever order the two arrive in.
 
 **One person with two addresses is named once.** A real page read
-`Derek Plautz, Derek Plautz`. The merge is on the *rendered* string, so two
+`Derek P., Derek P.`. The merge is on the *rendered* string, so two
 known addresses under one name collapse while a stranger borrowing that name
 renders with their address and survives as a separate entry.
 

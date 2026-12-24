@@ -39,7 +39,7 @@ def test_mail_to_himself_is_not_correspondence():
     # His own digest emails to himself. 4 of 10 sent messages in the sample
     # fortnight, which is why this rule comes first.
     rows = [_row(ME, "Morning Brief - 2026-08-23"),
-            _row("Diego M. Oppenheimer <diego@meetup.example>", "local agent chat - thanks!")]
+            _row("Sam Q. Sample <sam@meetup.example>", "local agent chat - thanks!")]
     kept = co.filter_noise(rows, ME)
     assert [r["subject"] for r in kept] == ["local agent chat - thanks!"]
 
@@ -47,7 +47,7 @@ def test_mail_to_himself_is_not_correspondence():
 def test_a_thread_he_is_cc_d_on_still_counts():
     # Self-addressed means EVERY recipient is him. Being cc'd alongside a real
     # person is an ordinary message, and dropping it would lose the conversation.
-    rows = [_row("gavin.lawton@client.example", "Re: Catch Up", cc=ME, is_reply=True)]
+    rows = [_row("lee.sample@client.example", "Re: Catch Up", cc=ME, is_reply=True)]
     assert len(co.filter_noise(rows, ME)) == 1
 
 
@@ -91,25 +91,25 @@ def test_nothing_dropped_is_silent():
 
 def test_a_conversation_is_one_row_not_four():
     rows = [_row("joe@meetup.example", "Re: Chat about local-first agents?",
-                 cc="diego@meetup.example", is_reply=True, thread="T"),
+                 cc="sam@meetup.example", is_reply=True, thread="T"),
             _row("howie@howie.example", "Re: Chat about local-first agents?",
-                 cc="diego@meetup.example", is_reply=True, thread="T")]
+                 cc="sam@meetup.example", is_reply=True, thread="T")]
     threads = co.group_day(rows, [], ME)
     assert len(threads) == 1
     assert threads[0]["messages"] == 2
 
 
 def test_one_person_named_on_one_message_and_bare_on_another_is_listed_once():
-    # Real bug from the August 21 thread: Diego arrived as a display name on one
+    # Real bug from the August 21 thread: Sam arrived as a display name on one
     # message and as a bare address on another, and was listed twice.
-    rows = [_row("joe@meetup.example", "Re: Chat", cc="diego@meetup.example",
+    rows = [_row("joe@meetup.example", "Re: Chat", cc="sam@meetup.example",
                  is_reply=True, thread="T"),
             _row("howie@howie.example", "Re: Chat",
-                 cc='"Diego M. Oppenheimer" <diego@meetup.example>',
+                 cc='"Sam Q. Sample" <sam@meetup.example>',
                  is_reply=True, thread="T")]
     people = list(co.group_day(rows, [], ME)[0]["people"].values())
-    assert people.count("Diego M. Oppenheimer") == 1
-    assert "diego@meetup.example" not in people   # the name won, not the address
+    assert people.count("Sam Q. Sample") == 1
+    assert "sam@meetup.example" not in people   # the name won, not the address
 
 
 @pytest.mark.parametrize("order", ["named_first", "bare_first"])
@@ -121,7 +121,7 @@ def test_the_display_name_wins_whichever_message_carried_it(order):
 
 
 def test_he_is_never_listed_among_the_people():
-    rows = [_row("gavin.lawton@client.example", "Re: Catch Up", cc=ME, is_reply=True)]
+    rows = [_row("lee.sample@client.example", "Re: Catch Up", cc=ME, is_reply=True)]
     assert ME not in co.group_day(rows, [], ME)[0]["people"]
 
 
@@ -150,7 +150,7 @@ DAY = date(2026, 8, 21)
 def test_the_page_separates_reaching_out_from_replying():
     threads = co.group_day(
         [_row("kat@vendor.example", "checking in", thread="A"),
-         _row("gavin.lawton@client.example", "Re: Catch Up", is_reply=True, thread="B")], [], ME)
+         _row("lee.sample@client.example", "Re: Catch Up", is_reply=True, thread="B")], [], ME)
     page = co.render_page(threads, {}, DAY)
     reached, replied = page.split("### Replied")
     assert "checking in" in reached
@@ -287,9 +287,9 @@ def test_a_later_day_adds_the_other_side_without_losing_the_first():
 def test_a_real_name_replaces_a_bare_address_across_days():
     co.remember_threads([_entry(people={"kat@x.example": "kat@x.example"},
                                 outbound="2026-08-31 09:00")], TODAY)
-    co.remember_threads([_entry(people={"kat@x.example": "Kat Cleveland"},
+    co.remember_threads([_entry(people={"kat@x.example": "Kat Example"},
                                 inbound="2026-09-01 11:00")], TODAY)
-    assert co.load_threads()["T1"]["people"] == {"kat@x.example": "Kat Cleveland"}
+    assert co.load_threads()["T1"]["people"] == {"kat@x.example": "Kat Example"}
 
 
 def test_a_later_day_with_no_subject_keeps_the_one_we_had():
@@ -554,32 +554,32 @@ def test_an_arrived_row_carrying_a_body_still_renders_none_of_it():
 
 def test_one_person_with_two_addresses_is_named_once():
     """The bug this section was written from: a real page read
-    "Derek Plautz, Derek Plautz" because he keeps a work address and a
+    "Pat Example, Pat Example" because one person keeps a work address and a
     personal one."""
-    known = {"OTHER": {"subject": "x", "people": {"d@work.example": "Derek Plautz",
-                                                  "d@home.example": "Derek Plautz"},
+    known = {"OTHER": {"subject": "x", "people": {"p@work.example": "Pat Example",
+                                                  "p@home.example": "Pat Example"},
                        "last_outbound": "2026-08-01 09:00"}}
     threads = co.group_day(
-        [_row("Derek Plautz <d@work.example>, Derek Plautz <d@home.example>",
+        [_row("Pat Example <p@work.example>, Pat Example <p@home.example>",
               "Plans", thread="T")], [], ME)
-    assert co.render_page(threads, known, DAY).count("Derek Plautz") == 1
+    assert co.render_page(threads, known, DAY).count("Pat Example") == 1
 
 
 def test_a_stranger_borrowing_a_known_name_is_still_shown_separately():
-    """The merge must not become a way to hide. He knows one Derek; the message
+    """The merge must not become a way to hide. He knows one Pat; the message
     ARRIVED from a second address claiming the same name, so it renders with
     that address and cannot collapse into the first.
 
     Inbound is where this case lives. A stranger cannot put themselves in his
     own To: line, which is why the sent side is allowed to merge — see the
     test below."""
-    known = {"OTHER": {"subject": "x", "people": {"d@work.example": "Derek Plautz"},
+    known = {"OTHER": {"subject": "x", "people": {"p@work.example": "Pat Example"},
                        "last_outbound": "2026-08-01 09:00"}}
     threads = co.group_day(
-        [], [_in(sender="Derek Plautz <impostor@x.example>",
-                 to=f"{ME}, Derek Plautz <d@work.example>", thread="T")], ME)
+        [], [_in(sender="Pat Example <impostor@x.example>",
+                 to=f"{ME}, Pat Example <p@work.example>", thread="T")], ME)
     page = co.render_page(threads, known, DAY)
-    assert page.count("Derek Plautz") == 2
+    assert page.count("Pat Example") == 2
     assert "impostor@x.example" in page
 
 
@@ -601,15 +601,15 @@ def test_a_stranger_he_never_answered_is_not_vouched_for_by_the_store():
 
 
 def test_two_addresses_he_typed_himself_merge_on_the_first_day():
-    """The real page that started this: he opened a thread to Derek's work and
+    """The real page that started this: he opened a thread to Pat's work and
     personal addresses, both new, and both printed an address so neither could
     merge. Addresses on mail HE sent are ones he typed."""
     threads = co.group_day(
-        [_row("Derek Plautz <d@work.example>, Derek Plautz <d@home.example>",
+        [_row("Pat Example <p@work.example>, Pat Example <p@home.example>",
               "checking in", thread="T")], [], ME)
     page = co.render_page(threads, {}, DAY)
-    assert page.count("Derek Plautz") == 1
-    assert "d@work.example" not in page
+    assert page.count("Pat Example") == 1
+    assert "p@work.example" not in page
 
 
 def test_answering_a_stranger_does_not_vouch_for_them():
@@ -674,7 +674,7 @@ def test_calendar_machinery_already_in_the_store_stops_nagging():
     Gone quiet is the only section a thread can sit in forever, so the filter
     runs again on the way out."""
     known = {"OLD": {"subject": "Canceled: Craig Dube - 30 minutes meeting",
-                     "people": {"g@x.example": "Gavin Lawton"},
+                     "people": {"l@x.example": "Lee Sample"},
                      "last_inbound": "2026-08-01 09:00", "last_outbound": ""}}
     section = co.render_page([], known, DAY).split("### Gone quiet")[1]
     assert "**None:**" in section
