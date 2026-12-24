@@ -14,8 +14,10 @@ Nothing ships to a cloud model at runtime **by default** — an opt-in cloud
 backend (Gemini, or OpenRouter for anything behind one key) is selectable
 per-task via `SCRIBEJAY_LLM_BACKEND` / `SCRIBEJAY_<TASK>_BACKEND`, which does
 send that task's gathered input off-device
-([docs/llm-backend.md](docs/llm-backend.md)). Run `pytest` before
-calling any change to existing code done.
+([docs/llm-backend.md](docs/llm-backend.md)). Run `.venv/bin/python -m pytest -q`
+before calling any change to existing code done, and use `.venv/bin/python` for
+every script. The system `python3` can be older than the 3.11 this package
+needs, and then the import fails with a `TypeError` that looks like a code bug.
 
 **Origin.** ScribeJay grew out of LocalLLMAgent and became its own standalone
 repo in August 2026. There is no code dependency in either direction, and no
@@ -235,6 +237,10 @@ The default backend is a small on-device model; design around it:
   into site-packages.
 - **Tests**: one `tests/test_<module>.py` per module; monkeypatch all
   network/model/Google collaborators; no real network calls.
+- **Prove each new test**: break the code it covers and confirm the test fails.
+  Make one break per shell command, or Python can reuse a stale `.pyc` and
+  report the previous break. Test a filter both ways, what it drops and what it
+  keeps. Delete a test that no break can fail.
 - **Git**: commit straight to `main` — no feature branches.
 - **Docs**: update `README.md` whenever a capability is added; detail goes
   in `docs/<name>.md` with a short linked summary in the README.

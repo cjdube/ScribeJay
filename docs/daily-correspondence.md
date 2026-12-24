@@ -242,8 +242,8 @@ N ([logs.md](logs.md)), and one day whose fetch fails does not stop the rest.
 
 **A backfill is not a safe way to rebuild old pages.** Re-running a day
 overwrites that day's file with what Gmail can see *today*, and `in:sent`
-excludes trash. Measured on this mailbox: the page written on 31 Aug named Max
-Ciccotosto, and a backfill run on 2 Sep found nothing at all for that day,
+excludes trash. Measured on this mailbox: the page written on 31 Aug named a
+recipient, and a backfill run on 2 Sep found nothing at all for that day,
 because the message had since been deleted. The page written on the day is the
 accurate record; a backfill over it silently deletes real history. Backfill
 into a **new or empty** `CORRESPONDENCE_DIR`, or onto days that have no page
